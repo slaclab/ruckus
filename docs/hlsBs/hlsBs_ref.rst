@@ -374,6 +374,9 @@ repository for more of a *How-To*.
      - Descriptions
    * - hlsBs
      - Provides a quick summary of all the commands, the online version of this section.
+   * - hlsServer
+     - | Starts/Stops/Queries a session wide Vitis server.
+       | See :ref:`hlsServer <hlsServer-label>` for pros and cons
    * - hlsVersion
      - Establishes the Xilinx/Vitis version to be used.
    * - hlsWs
@@ -399,11 +402,70 @@ repository for more of a *How-To*.
      - Starts the IDE/GUI.
    * - hlsCtx
      - Shows the values of the environment variables in current use by |hlsBs|.
+   * - hlsBsInfo
+     - Provides information about the version of |hlsBs| being used.
 
 Once the workspace has been established and the configuration files and components
 created (often one-time per project activities), the vast majority of the use is
 |hlsRun|, with the occasional use of **hlsExe** and **hlsGdb** during
 development and debugging.
+
+Due to their particular usage, two commands, :ref:`hlsServer <hlsServer-label>`
+and :ref:`hlsBsInfo <hlsBsInfo-label>` are specially documented below.
+
+.. _hlsServer-label:
+
+hlsServer - Pros and Cons
+-------------------------
+This starts a persistent Vitis server. The Vitis server is used by many
+Vitis commands as a source of information, in particular FPGA specific
+information. The server is Vitis version specific, so a separate server
+must be created for each Vitis version.
+
+The implementation provided by Vitis is very file IO intensive, executing
+~22,000 GETATTR and reading ~2,000 files. This can take 20s-40s of seconds
+depending on the file system performance.
+
+If no server is currently running, each commands starts-up and shuts-down its
+own server, incurring the time-penaly for each command invocation.  The idea
+of *hlsServer* was to pay this cost only once at its start-up time.
+Unfortunately, due to the Vitis implemenation, only
+``hlsWs --create`` and ``hlsCfg --create|--replace`` can take advantage of
+this time savings.  These two command very nearly executed only once at project
+creation time, while all the **hlsRun** stages, such as
+*csim, syntheis, cosim, etc.*, which start and stop a private server each
+command invocation, are executed many times, incurring the costly start-up time.
+
+.. list-table:: hlsVersion Pros and Cons
+   :header-rows: 0
+
+   * - Pros
+     - Can save appreciable time for *hlsWs* and *hlsCfg* commands
+   * - Cons
+     - Is of no help for the various *hlsRun* stages
+
+.. note::
+
+   Unless your workflow involves extensive creating/removing the workspace and
+   configuration files, *hlsVersion* is not recommended at this time. The hope
+   is some future Vitis release will allow the various ``hlsRun`` stages to
+   use this persistent Vitis server.
+
+.. _hlsBsInfo-label:
+
+hlsBsInfo
+---------
+This command gives information about the version of |hlsBs| being used. The
+|hlsBs| version is distinct from the *ruckus* versioning. *ruckus* contains
+other submodules which may be updated asynchonously with |hlsBs|, with each
+update requiring a new Git commit/tag. Thus the Git commit/tag may advance
+without the |hlsBs| version changing.  When trouble-shooting |hlsBs|, its
+version, not the *ruckus* version, is the relevant version.
+
+.. note::
+
+   Since this is a command specifically about |hlsBs|, the *hls* build system,
+   not Vitis HLS, the command is *hlsBsInfo* rather than *hlsInfo*.
 
 .. _a_word_of_caution_parameters-label:
 
@@ -429,13 +491,20 @@ it seems particularly vulnerable.
 
    There are two methods to prevent this.
 
-   - Always single quote any wildcarded name if the component is specified
-     as a positional argument,
+   - Always single or double quote any wildcarded name if the component is
+     specified as a positional argument,
      *e.g.* ``'a*'``
    - Use the alternative optional argument syntax to specify the components,
      *e.g.* ``--components=a*``.
      The ``--components`` can be abbreviated to the minimum to be unique,
      *e.g.* ``--comp``.
+
+   As per bash rules
+
+   - Single quotes inhibits the expansion of both shell
+     variables and environment variables as well as wildcards
+   - Double quotes allows the expansion of both shell
+     variables and environment variables, but not wildcards.
 
 ..
 
@@ -792,6 +861,9 @@ or the more modern and syntactically cleaner
 
    def get_project_root (project) : return Path(__file__).resolve().parent.parent
 
+| Environment Variable: **HLSBS_PROJECT_ROOT**
+| Command Line: **\-\-project-root**
+
 .. tip::
 
    Locate the *project_root* directory relative to the *Project File*.
@@ -806,7 +878,8 @@ provides the ability to individually place these anywhere, it is convenient
 to place these within a common directory. Doing so allows one to remove all
 products with a simple ``rm -rf <products_dir>``.
 
-Environment Variable: **HLSBS_PRODUCTS_ROOT**
+| Environment Variable: **HLSBS_PRODUCTS_ROOT**
+| Command Line        : **\-\-products-root**
 
 Example:
 
@@ -827,7 +900,8 @@ This returns the build directory. It is customary to place output products
 that will not be committed to *Git* in this directory or subdirectories of it.
 Typically, the *build* directory is excluded by an entry in *.gitignore*.
 
-Environment Variable: **HLSBS_BUILD_ROOT**
+| Environment Variable: **HLSBS_BUILD_ROOT**
+| Command Line        : **\-\-build-root**
 
 Example:
 
@@ -846,7 +920,8 @@ get_workspace (project)
 ~~~~~~~~~~~~~~~~~~~~~~~
 This returns the location of the workspace directory.
 
-Environment Variable: **HLSBS_WORKSPACE**
+| Environment Variable: **HLSBS_WORKSPACE**
+| Command Line: **\-\-workspace**
 
 Example:
 
@@ -870,7 +945,8 @@ get_cfg_root (project)
 ~~~~~~~~~~~~~~~~~~~~~~
 This returns the root directory where all configuration files will be stored.
 
-Environment Variable: **HLSBS_CFG_ROOT**
+| Environment Variable: **HLSBS_CFG_ROOT**
+| Command Line:         **\-\-cfg-root**
 
 Example:
 
@@ -901,7 +977,8 @@ get_ip_root (project)
 This returns the root directory where *ip* products, the modified *.dcp*
 and *.zip* files will be written.
 
-Environment Variable: **HLSBS_IP_ROOT**
+| Environment Variable: **HLSBS_IP_ROOT**
+| Command Line        : **\-\-ip-root**
 
 Example:
 
@@ -2173,7 +2250,7 @@ Annotated get_ip
            # Vitis version that produced them, including the Vitis
            # version is sensible.
            # ---------------------------------------------------------
-           dir      =  os.path.join (project.products_root,
+           ip_dir   =  os.path.join (project.products_root,
                                      'ip', '{vitis.version}'),
            zip_file = '{cmp.name}',
 
@@ -2215,7 +2292,7 @@ This class defines the composition of the *IP* products (*i.e.* the modified
      - A comma-separated list of the augmented FPGA families
    * - dcp_rename
      - The new embedded name
-   * - dir
+   * - ip_dir
      - The common ip output directory for the *.dcp* and *.zip* files
    * - zip_file
      - The name of the new zip file with the modified FPGA families
@@ -3120,7 +3197,7 @@ the product definition, *i.e.* exactly what makes up an HLS component/product.
 
 Product Ip
 ----------
-- :ref:`Project Ip <project_ip-label>` ``(family, dcp_rename, dir, zip_file, dcp_file, dgn_dir, jou_file, log_file)``
+- :ref:`Project Ip <project_ip-label>` ``(family, dcp_rename, ip_dir, zip_file, dcp_file, dgn_dir, jou_file, log_file)``
 
 A Word of Caution on Environment Variables
 ==========================================
