@@ -792,6 +792,9 @@ or the more modern and syntactically cleaner
 
    def get_project_root (project) : return Path(__file__).resolve().parent.parent
 
+| Environment Variable: **HLSBS_PROJECT_ROOT
+| Command Line: **\-\-project-root**
+
 .. tip::
 
    Locate the *project_root* directory relative to the *Project File*.
@@ -806,7 +809,8 @@ provides the ability to individually place these anywhere, it is convenient
 to place these within a common directory. Doing so allows one to remove all
 products with a simple ``rm -rf <products_dir>``.
 
-Environment Variable: **HLSBS_PRODUCTS_ROOT**
+| Environment Variable: **HLSBS_PRODUCTS_ROOT**
+| Command Line        : **\-\-products-root**
 
 Example:
 
@@ -827,7 +831,8 @@ This returns the build directory. It is customary to place output products
 that will not be committed to *Git* in this directory or subdirectories of it.
 Typically, the *build* directory is excluded by an entry in *.gitignore*.
 
-Environment Variable: **HLSBS_BUILD_ROOT**
+| Environment Variable: **HLSBS_BUILD_ROOT**
+| Command Line        : **\-\-build-root**
 
 Example:
 
@@ -846,7 +851,8 @@ get_workspace (project)
 ~~~~~~~~~~~~~~~~~~~~~~~
 This returns the location of the workspace directory.
 
-Environment Variable: **HLSBS_WORKSPACE**
+| Environment Variable: **HLSBS_WORKSPACE**
+| Command Line: **\-\-workspace**
 
 Example:
 
@@ -870,7 +876,8 @@ get_cfg_root (project)
 ~~~~~~~~~~~~~~~~~~~~~~
 This returns the root directory where all configuration files will be stored.
 
-Environment Variable: **HLSBS_CFG_ROOT**
+| Environment Variable: **HLSBS_CFG_ROOT**
+| Command Line:         **\-\-cfg-root**
 
 Example:
 
@@ -901,7 +908,8 @@ get_ip_root (project)
 This returns the root directory where *ip* products, the modified *.dcp*
 and *.zip* files will be written.
 
-Environment Variable: **HLSBS_IP_ROOT**
+| Environment Variable: **HLSBS_IP_ROOT**
+| Command Line        : **\-\-ip-root**
 
 Example:
 
@@ -2173,7 +2181,7 @@ Annotated get_ip
            # Vitis version that produced them, including the Vitis
            # version is sensible.
            # ---------------------------------------------------------
-           dir      =  os.path.join (project.products_root,
+           ip_dir   =  os.path.join (project.products_root,
                                      'ip', '{vitis.version}'),
            zip_file = '{cmp.name}',
 
@@ -2215,7 +2223,7 @@ This class defines the composition of the *IP* products (*i.e.* the modified
      - A comma-separated list of the augmented FPGA families
    * - dcp_rename
      - The new embedded name
-   * - dir
+   * - ip_dir
      - The common ip output directory for the *.dcp* and *.zip* files
    * - zip_file
      - The name of the new zip file with the modified FPGA families
@@ -3120,7 +3128,7 @@ the product definition, *i.e.* exactly what makes up an HLS component/product.
 
 Product Ip
 ----------
-- :ref:`Project Ip <project_ip-label>` ``(family, dcp_rename, dir, zip_file, dcp_file, dgn_dir, jou_file, log_file)``
+- :ref:`Project Ip <project_ip-label>` ``(family, dcp_rename, ip_dir, zip_file, dcp_file, dgn_dir, jou_file, log_file)``
 
 A Word of Caution on Environment Variables
 ==========================================

@@ -31,32 +31,6 @@ it is more practical to run them separately.
 Displays this message\
 
 .TP
-\fB\-\-verbose
-Enables more extensive output which is useful for diagnostics.  The default
-is 'False'.
-
-.TP
-\fB\-w, \-\-workspace = \fIWORKSPACE\fR
-The target workspace. Although typically specified in the project file, this
-overrides that defintion and is useful for one-off/throw-away experimentation.
-The environment variable \fBHLSBS_WORKSPACE\fR can also be used.
-
-.TP
-\fB\-\-ip_root = \fIP_ROOT\fR
-The ip root directory. Although typically specified in the project file, this
-overrides that defintion and is useful for one-of/throw-away experimentation.
-The environment variable \fBHLSBS_IP_ROOT\fR can also be used.
-
-
-.TP
-\fB\-\-components=...\fR
-A list of component names.  Functionally this acts the same as the positional
-\fBCOMPONENTS\fR arguments, but due to shell's lack of a formal binding syntax
-for lists and the shell's handling of wildcards for positional arguments this
-is more explicit and reliable. \fB\-\-components\fR and positional
-parameters can be used separately or together.
-
-.TP
 \fB\-\-project = \fIPROJECT_FILE\fR
 A project file is the standard method used by all the \fBhls\fR build utilities
 of capturing the stable command line options in a file that can be saved in GIT.
@@ -70,8 +44,45 @@ environment variable \fIHLSBS_PROJECT\fR.
 This prevents the use of a project file which may or may not exist.
 Typically used when one wishes to specify all the relevant parameters (in this
 utility these are \fBworkspace\fR and \fBconfigurations\fR and, possibly
-\fBcomponents\fR if one wishes something other than the default. A common usage is
-in one-off experimentation.
+\fBcomponents\fR if one wishes something other than the default. A common usage
+is in one-off experimentation.
+
+.TP
+\fB\-\-project-root = \fIPROJECT ROOT\fR
+The project's root directory
+
+.TP
+\fB\-\-products-root = \fIPRODUCTS ROOT\fR
+The products' root directory
+
+.TP
+\fB\-\-build-root = \fIBUILD ROOT\fR
+The build root directory
+
+.TP
+\fB\-w, \-\-workspace = \fIWORKSPACE\fR
+The target workspace. Although typically specified in the project file, this
+overrides that defintion and is useful for one-off/throw-away experimentation.
+The environment variable \fBHLSBS_WORKSPACE\fR can also be used.
+
+.TP
+\fB\-\-ip_root = \fIP_ROOT\fR
+The ip root directory. Although typically specified in the project file, this
+overrides that defintion and is useful for one-of/throw-away experimentation.
+The environment variable \fBHLSBS_IP_ROOT\fR can also be used.
+
+.TP
+\fB\-\-verbose
+Enables more extensive output which is useful for diagnostics.  The default
+is 'False'.
+
+.TP
+\fB\-\-components=...\fR
+A list of component names.  Functionally this acts the same as the positional
+\fBCOMPONENTS\fR arguments, but due to shell's lack of a formal binding syntax
+for lists and the shell's handling of wildcards for positional arguments this
+is more explicit and reliable. \fB\-\-components\fR and positional
+parameters can be used separately or together.
 
 .SH ACTIONS
 .TP

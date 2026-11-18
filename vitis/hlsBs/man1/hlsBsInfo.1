@@ -1,0 +1,42 @@
+.TH hlsBsInfo 1 "Nov 2026" "v1.0.1" "HLSBS Information"
+.SH NAME
+hlsBsInfo \- prints, returns information on the version of hlsBS
+
+.SH SYNOPSIS
+.B hlsBsInfo [OPTIONS]
+
+.SH DESCRIPTION
+.TP
+.B hlsBsInfo
+Returns information about the version of hlsBs being used, \fIi.e\fR
+.br
+the version number, author and vendor
+
+.SH OPTIONS
+
+.TP
+\fB\-h, \-\-help\fR
+Displays this message\
+
+.TP
+\fB\-p, \-\-print
+Prints the hlsBs information
+
+.TP
+\fB\-v \-\-version= \fIPROJECT ROOT\fR
+Returns the adorned hlsBs version
+
+
+.SH Examples:
+
+  $ hlsBsInfo --print
+
+  Prints all the information about the version of hlsBs being used
+
+
+  $ hlsBsInfo --version
+
+  Returns the unadorned hlsBs version number
+
+.SH AUTHOD
+Written by JJRussell
