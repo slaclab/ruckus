@@ -201,6 +201,8 @@ def doit():
             status = 0
         else:
             status = -1
+
+        return status
         # ----------------------------------------------------------------------
 
     elif args.list:
