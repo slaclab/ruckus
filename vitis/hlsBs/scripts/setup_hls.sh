@@ -259,7 +259,7 @@ function hlsWs ()
     hlsCheck
     status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     (export LD_LIBRARY_PATH=$HLSBS_LD_LIBRARY_PATH; set -f; \
@@ -274,7 +274,7 @@ function hlsGui ()
     hlsCheck
     status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     (export LD_LIBRARY_PATH=$HLSBS_LD_LIBRARY_PATH; set -f; \
@@ -291,7 +291,7 @@ function hlsCfg ()
     hlsCheck
     status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     s=''
@@ -313,7 +313,7 @@ function hlsComp ()
     hlsCheck
     status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     (export LD_LIBRARY_PATH=$HLSBS_LD_LIBRARY_PATH; set -f; \
@@ -330,7 +330,7 @@ function hlsRun ()
     hlsCheck
     status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     # ---------------------------------------------------------------
@@ -373,7 +373,7 @@ function hlsExe ()
     hlsCheck
     status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     # ------------------------------------------------------------
@@ -414,7 +414,7 @@ function hlsGdb ()
     hlsCheck
     status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     csim_exe=$(${HLSBS_ROOT}/vitispy/hlsGdb.py $(hlsPrj) $1)
@@ -485,7 +485,7 @@ function hlsVersion ()
     hlsCheck
     status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
 
