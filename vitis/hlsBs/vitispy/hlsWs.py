@@ -30,8 +30,11 @@
       Status code:
          0 = Success
          1 = Dry-Run, likely would have been successful
+             Also returned, when not a dry-run, by --create of an existing
+             workspace
          2 = Dry-Run, likely would have failed
-        -1 = Failure, things such as trying to create an existing workspace
+        -1 = Failure, things such as no workspace or action specified, or
+             --status/--list of a workspace that does not exist
 '''
 # ------------------------------------------------------------------------------
 
