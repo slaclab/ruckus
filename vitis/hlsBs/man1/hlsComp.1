@@ -23,9 +23,22 @@ with wildcards.
 Displays this message\
 
 .TP
-\fB\-\-verbose
-Enables more extensive output which is useful for diagnostics.  The default
-is 'False'.
+\fB\-\-project-root = \fIPROJECT ROOT\fR
+The project's root directory
+
+.TP
+\fB\-\-products-root = \fIPRODUCTS ROOT\fR
+The products' root directory
+
+.TP
+\fB\-\-build-root = \fIBUILD ROOT\fR
+The build root directory
+
+.TP
+\fB \-\-cfg_root = \fICFG_ROOT\fR
+The configuration files' directory. Although typically specified in the project
+file, this overrides that defintion and is useful for one-of/throw-away
+experimentation. The environment variable \fBHLSBS_CFG_ROOT\fR can also be used.
 
 .TP
 \fB\-w, \-\-workspace = \fIWORKSPACE\fR
@@ -33,6 +46,12 @@ The target workspace. Note that for existing projects, the workspace is almost
 all the information that is needed.  If there is no need to categorize
 components as \fBexisting\fR, \fBmissing\fR, etc, no project file or a very
 minimal one just specifying the workspace is needed.
+
+.TP
+\fB\-\-verbose
+Enables more extensive output which is useful for diagnostics.  The default
+is 'False'.
+
 
 .TP
 \fB\-\-targets=...\fR

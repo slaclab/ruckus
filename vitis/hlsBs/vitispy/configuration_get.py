@@ -21,7 +21,7 @@ component_path = sys.argv[1]
 vitis_comp_path = os.path.join(component_path, 'vitis-comp.json')
 # print (f"Python:  Vitis_comp_path = {vitis_comp_path}")
 try:
-    with open(vitis_comp_path, 'r') as f:
+    with open (vitis_comp_path, 'r') as f:
         data = json.load(f)
 
     cfgs = data['configuration']['configFiles']
@@ -30,7 +30,7 @@ try:
     # Starting at 2025.1, the directory is not included if the configuration file
     # is in the component path, so check if the cfg has a directory, if not paste one on.
 
-    if (not os.path.isabs(cfg)):
+    if (not os.path.isabs (cfg)):
         #    cfg_dir = os.path.dirname (cfg)
         #    if (len (cfg_dir) == 0) :
         cfg = os.path.join(component_path, cfg)
@@ -38,8 +38,9 @@ try:
     print(f"{cfg}")
 
 except FileNotFoundError:
-    print(f"Error: The file '{vitis_comp_path}' was not found.")
+    print (f"Error: The file '{vitis_comp_path}' was not found.")
 except json.JSONDecodeError as e:
-    print(f"Error decoding JSON from '{vitis_comp_path}': {e}")
+    print (f"Error decoding JSON from '{vitis_comp_path}': {e}")
 except Exception as e:
-    print(f"An unexpected error occurred: {e}")
+    print (f"An unexpected error occurred: {e}")
+# ----------------------------------------------------------------------------

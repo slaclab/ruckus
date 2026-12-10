@@ -10,8 +10,10 @@
 # contained in the LICENSE.txt file.
 # ----------------------------------------------------------------------------
 
-
-import csim
+import sys
+import  os
+sys.path.insert (0, os.path.dirname (os.path.dirname (__file__)))
+from vitispy import csim
 
 # ------------------------------------------------------------------------------
 if __name__ == "__main__":

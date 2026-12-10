@@ -1,0 +1,185 @@
+.TH hlsServer 1 "December 2026" "v1.0" "HLS Command Manual"
+.SH NAME
+hlsServer \- manages a persistent Vitis gRPC server shared across hlsBs commands.
+.SH SYNOPSIS
+.B hlsServer --start [--no-warmup]
+.br
+.B hlsServer --stop
+.br
+.B hlsServer --status
+
+.SH DESCRIPTION
+.TP
+.B hlsServer
+Starts, stops, or reports status of a long-lived \fBvitis-server\fR process
+scoped to the current user and Xilinx/Vitis version.  When a server is
+running, subsequent \fBhlsCfg\fR / \fBhlsComp\fR / \fBhlsWs\fR invocations
+attach to it via gRPC instead of each spawning their own, amortising the
+~9 s JVM boot plus ~40 s one-shot device-family init across the whole
+shell session.
+
+Without a running \fBhlsServer\fR each hlsBs command falls back to today's
+behaviour (spawn + tear down its own ephemeral \fBvitis-server\fR), so this
+is purely an opt-in speedup.
+
+The server's bookkeeping lives at
+\fB~/.hlsBs/server-<HLSBS_XILINX_VERSION>.json\fR (port, pid, Xilinx version,
+start timestamp) with its stdout/stderr tee'd to the sibling
+\fB.log\fR file.
+
+.SH ACTIONS
+Exactly one of \fB--start\fR, \fB--stop\fR, \fB--status\fR is required.
+
+.TP
+\fB\-\-start\fR
+Launches a detached \fBvitis-server\fR on an ephemeral TCP port, waits for
+it to accept connections, then records its port and pid in
+\fB~/.hlsBs/server-<version>.json\fR.  By default also runs a throwaway
+\fBcreate_hls_component\fR call to force the server's background
+device-family init to finish before \fB--start\fR returns, so the first
+real \fBhlsCfg\fR command does not pay that ~1\(en2 minute cost.
+
+If a server is already recorded and reachable, prints its pid/port and
+exits with status 0 without spawning a second one.
+
+.TP
+\fB\-\-stop\fR
+Sends SIGTERM to the recorded server's process group, waits up to ~2 s,
+escalates to SIGKILL if necessary, then removes the state file.  Harmless
+no-op if no state file is present.
+
+.TP
+\fB\-\-status\fR
+Reports pid, port, Xilinx version, uptime, and log-file path for the
+recorded server, plus whether its port actually answers.  Exit status is
+0 if a server is recorded AND the port is reachable, 1 if nothing is
+recorded, 2 if a state file exists but the port is stale (server died
+without a \fB--stop\fR).
+
+.SH OPTIONS
+.TP
+\fB\-h, \-\-help\fR
+Displays this message\
+
+.TP
+\fB\-\-no-warmup\fR
+Skip the throwaway \fBcreate_hls_component\fR that \fB--start\fR normally
+issues to pre-trigger the server's device-family init.  \fB--start\fR
+returns in ~10 s instead of ~1\(en2 minutes, but the cost shifts to
+whichever \fBhlsCfg\fR / \fBhlsComp\fR / \fBhlsWs\fR runs first against
+the shared server.
+
+Only meaningful with \fB--start\fR; a warning is emitted and the flag
+is ignored otherwise.
+
+.SH ENVIRONMENT
+.TP
+\fBHLSBS_XILINX_VERSION\fR
+Required.  The server's state file is keyed by this value so switching
+Xilinx versions (via \fBhlsVer\fR / \fBhlsVersion\fR) gets its own
+server.  Typically set by sourcing \fBsetup_env.sh\fR.
+
+.TP
+\fBXILINX_VITIS\fR
+Required for \fB--start\fR.  Points at the Vitis install whose
+\fBbin/vitis-server\fR binary is launched.
+
+.SH FILES
+.TP
+\fB~/.hlsBs/server-<HLSBS_XILINX_VERSION>.json\fR
+JSON state file recording \fBport\fR, \fBpid\fR, \fBxilinx_version\fR,
+\fBstarted_at\fR, \fBlog\fR.
+
+.TP
+\fB~/.hlsBs/server-<HLSBS_XILINX_VERSION>.log\fR
+Tee'd stdout+stderr of the detached \fBvitis-server\fR process.
+
+.TP
+\fB~/.hlsBs/warmup-<HLSBS_XILINX_VERSION>/ws/\fR
+Scratch workspace used only for the \fB--start\fR warmup component.
+
+.SH EXIT STATUS
+.TP
+\fB0\fR
+Action completed successfully (for \fB--status\fR: server recorded and
+reachable).
+
+.TP
+\fB1\fR
+For \fB--status\fR: no server recorded.  For \fB--start\fR: the
+\fBvitis-server\fR failed to come up within the 60 s poll window (see
+the log file).
+
+.TP
+\fB2\fR
+For \fB--status\fR: a state file exists but its port is stale.
+Otherwise: usage error or missing required environment variable.
+
+.SH CAVEATS
+.TP
+\fBOne server per (user, version)\fR
+The state file is keyed by Xilinx version only, not by workspace.  A
+shared server is safe for sequential or same-workspace concurrent
+commands; concurrent hlsBs commands against \fIdifferent\fR workspaces
+race on the server's \fBSetWorkspace\fR state.
+
+.TP
+\fBIDE conflicts\fR
+The Vitis IDE launches its own embedded \fBvitis-server\fR that holds
+the workspace lock in \fB<workspace>/_ide/\fR.  When the IDE and
+\fBhlsServer\fR both target the same workspace, \fBset_workspace\fR
+from the hlsBs side may fail; close the workspace in the IDE or point
+the IDE at a different workspace.
+
+.TP
+\fBOrphan \fB.nfsXXX\fR\fB files\fR
+Abrupt termination (\fBkill -9\fR, node reboot while a command was in
+flight, etc.) can leave NFS silly-rename ghosts under
+\fB<workspace>/_ide/.wsdata/\fR.  Prefer \fBhlsServer --stop\fR over
+\fBkill -9\fR on the recorded pid.
+
+.SH EXAMPLES
+.TP
+Warm start + batch of commands:
+.nf
+  $ hlsServer --start
+  hlsServer started: pid=12345 port=42703 version=2026.2 ...
+  hlsServer warming up: triggering ...
+  hlsServer warmup complete (97.3s).
+  $ time hlsCfg --create
+  real 0m1.8s
+  $ time hlsCfg --clean
+  real 0m2.0s
+  $ hlsServer --stop
+.fi
+
+.TP
+Quick start, pay warmup on first command:
+.nf
+  $ hlsServer --start --no-warmup
+  hlsServer started: pid=12345 port=42703 version=2026.2 ...
+  $ hlsCfg --create         # first invocation pays ~1-2 minutes
+  $ hlsCfg --clean          # subsequent invocations ~2 s
+.fi
+
+.TP
+Check what's running:
+.nf
+  $ hlsServer --status
+  hlsServer status:
+    pid            : 12345
+    port           : 42703  (reachable)
+    xilinx_version : 2026.2
+    uptime         : 0h14m22s
+    log            : /sdf/home/you/.hlsBs/server-2026.2.log
+.fi
+
+.SH SEE ALSO
+.BR hlsCfg (1),
+.BR hlsComp (1),
+.BR hlsWs (1),
+.BR hlsVer (1),
+.BR hlsVersion (1)
+
+.SH AUTHOR
+Written by JJRussell
