@@ -1,0 +1,48 @@
+.TH hlsBsInfo 1 "Nov 2026" "v1.0.1" "HLSBS Information"
+.SH NAME
+hlsBsInfo \- prints, returns information on the version of hlsBS
+
+.SH SYNOPSIS
+.B hlsBsInfo [OPTIONS]
+
+.SH DESCRIPTION
+.TP
+.B hlsBsInfo
+Returns information about the explicit version of hlsBs being used, \fIi.e\fR
+.br
+the version number, author and vendor
+
+not the version of ruckus it is part of ruckus. The version of ruckus may
+change for a variety of reasons, while the hlsBs version does not.
+
+.SH OPTIONS
+
+.TP
+\fB\-h, \-\-help\fR
+Displays this message\
+
+.TP
+\fB\-p, \-\-print
+Prints the hlsBs information
+
+.TP
+\fB\-v \-\-version
+Returns the adorned hlsBs version
+
+.TP
+.\fB\--hash-code=HASH_CODE
+Information about the hlsBs version with this GIT hash code.
+
+.SH Examples:
+
+  $ hlsBsInfo --print
+
+  Prints all the information about the version of hlsBs being used
+
+
+  $ hlsBsInfo --version
+
+  Returns the unadorned hlsBs version number
+
+.SH AUTHOD
+Written by JJRussell

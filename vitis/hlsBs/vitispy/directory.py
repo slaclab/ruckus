@@ -11,19 +11,17 @@
 import os
 
 # ------------------------------------------------------------------------------
-
-
 class HlsDirectory:
     '''
     DESCRIPTION
     Captures the names of various sub directories
     '''
 
-    def __init__(self, file):
-        self.root = os.path.split(os.path.split(file)[0])[0]
-        self.cfg = os.path.join(self.root, 'cfg')
-        self.tcl = os.path.join(self.root, 'tcl')
-        self.sh = os.path.join(self.root,  'sh')
+    def __init__(self, in_file):
+        self.root    = os.path.split(os.path.split(in_file)[0])[0]
+        self.cfg     = os.path.join(self.root, 'cfg')
+        self.tcl     = os.path.join(self.root, 'tcl')
+        self.sh      = os.path.join(self.root,  'sh')
         self.include = os.path.join (self.root, 'include')
         return
 

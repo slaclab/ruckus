@@ -9,56 +9,54 @@
 # ----------------------------------------------------------------------------
 
 
-
 # ------------------------------------------------------------------------------
-# Cannot use relative paths when executing as main
-# This avoids polluting sys.path when not main
-# ------------------------------------------------
-if __name__ == '__main__':
-    pass
-else:
-    import os
-    import glob
-    import array
-    from types import SimpleNamespace
+import os
+import sys
+import glob
+import array
+from   types import SimpleNamespace
 # ------------------------------------------------------------------------------
 
 
 # ------------------------------------------------------------------------------
 class Maps ():
 
+    # --------------------------------------------------------------------------
     class Src:
-        def __init__(self, ctb_type, prefix, kvs):
+        def __init__ (self, ctb_type, prefix, kvs):
             self.ctb_type = ctb_type
-            self.prefix = prefix
-            self.kvs = [kvs]
+            self.prefix   = prefix
+            self.kvs      = [kvs]
             return
+    # --------------------------------------------------------------------------
 
-    def __init__(self, ctbs, ctb_type):
+    # --------------------------------------------------------------------------
+    def __init__ (self, ctbs, ctb_type):
+
         # ---------------------------------------------------------
         # Is this a single contributor?
         # This is all but impossible since there must be at least 2
         #  - A CtbBuids
         #  - A CtbFpgas
         # ---------------------------------------------------------
-        if isinstance(ctbs, ctb_type):
+        if isinstance (ctbs, ctb_type):
             srcs_list = [[] for _ in range(1)]
 
             # ctbs is just one ctb
-            self.compile(srcs_list, ctbs)
+            self.compile_ctb (srcs_list, ctbs)
 
         else:
             # Is this a list or tuple of contributors?
-            is_list = all(issubclass(type(ctb), ctb_type)
+            is_list = all (issubclass (type(ctb), ctb_type)
                           for ctb in ctbs)
             if is_list:
-                srcs_list = [{} for _ in range(1)]
+                srcs_list = [{} for _ in range (1)]
 
                 for ctb in ctbs:
-                    n = self.compile(srcs_list[0], ctb)
+                    n = self.compile_ctb (srcs_list[0], ctb)
 
             # Is this lists or tuples of contributors?
-            elif isinstance(ctbs, (list, tuple)):
+            elif isinstance (ctbs, (list, tuple)):
 
                 srcs_list = [[] for _ in range (len (ctbs)) ]
 
@@ -70,20 +68,20 @@ class Maps ():
                     # Is this a single contributor?
                     # Almost impossible, see comment above
                     # ------------------------------------
-                    if isinstance(ctbList, ctb_type):
-                        self.compile(srcs_list[idx], ctbList)
+                    if isinstance (ctbList, ctb_type):
+                        self.compile_ctb (srcs_list[idx], ctbList)
 
                     # Is this a list,tuple of multiple contributors
                     else:
 
                         for ctb in ctbList:
-                            if issubclass(type(ctb), ctb_type):
-                                self.compile(srcs_list[idx], ctb)
+                            if issubclass (type(ctb), ctb_type):
+                                self.compile_ctb (srcs_list[idx], ctb)
 
                             elif isinstance (ctb, (list, tuple)):
                                 for c in ctb:
-                                    if  issubclass(type(c), ctb_type):
-                                        self.compile (srcs_list[idx], c)
+                                    if  issubclass (type(c), ctb_type):
+                                        self.compile_ctb (srcs_list[idx], c)
                                     else:
                                         err += 1
                             else:
@@ -103,24 +101,26 @@ class Maps ():
         # compiled 'srcs' and make a list of contributor types large
         # enough to accommodate them all.
         # -------------------------------------------------------------
-        map_tot = 0
+        map_tot  = 0
         map_cnts = []
         self.ctb_types = array.array ('i', [-1,-1,-1,-1,-1])
         for srcs in srcs_list:
 
             map_cnt = 1
-            idx = 0
+            idx     = 0
+
             for src in srcs:
                 if    src.ctb_type == 'Builds' : self.ctb_types[0] = idx
                 elif  src.ctb_type == 'Fpgas'  : self.ctb_types[1] = idx
-                idx += 1
+
+                idx     += 1
                 map_cnt *= len (src.kvs)
 
             # Keep track of the map count by source
             map_cnts.append (map_cnt)
             map_tot += map_cnt
 
-        self.maps = [{} for _ in range(map_tot)]
+        self.maps = [{} for _ in range (map_tot)]
 
         # ------------------------------------------------------------
         #  Need to form every permutation of the maps
@@ -153,22 +153,22 @@ class Maps ():
         src_idx = 0
         map_gdx = 0
         for srcs in srcs_list:
-            map_cnt = map_cnts[src_idx]
+            map_cnt  = map_cnts[src_idx]
             src_idx += 1
             n = 1
             for src in srcs:
 
-                prefix = src.prefix
+                prefix  = src.prefix
 
-                l = len(src.kvs)
-                n = n * l
-                map_idx = map_gdx;
-                rep = map_cnt // n
+                kv_cnt  = len (src.kvs)
+                n       = n * kv_cnt
+                map_idx = map_gdx
+                rep     = map_cnt // n
 
                 for idx in range(0, n):
 
-                    val_idx = idx % l
-                    for idy in range(0, rep):
+                    val_idx = idx % kv_cnt
+                    for idy in range (0, rep):
 
                         v = src.kvs[val_idx]
 
@@ -186,20 +186,19 @@ class Maps ():
             map_gdx += map_cnt
 
         if False:
-            print("Final map")
+            print ("Final map")
             idx = 0
             for ctb in self.maps:
-                print(f"\nContributor {idx}")
-                for k, v in ctb.items():
-                    print(f"{k} : {v}")
+                print (f"\nContributor {idx}")
+                for k, v in ctb.items ():
+                    print (f"{k} : {v}")
                 idx += 1
         return
     # --------------------------------------------------------------------------
 
-
     # --------------------------------------------------------------------------
     @staticmethod
-    def add_srcs(srcs, ctb_type, prefix, kvs):
+    def add_srcs (srcs, ctb_type, prefix, kvs):
         '''
         Adds or appends a source to the list of sources
 
@@ -247,8 +246,8 @@ class Maps ():
                     # This is an internal error
                     # This should have been flagged when entering the contributors
                     # ------------------------------------------------------------
-                    print(f"ERROR: Contributor prefix {prefix} found in differings\n"
-                          f"       {ctb_type} & src.ctb_type\n")
+                    print (f"ERROR: Contributor prefix {prefix} found in differings\n"
+                           f"       {ctb_type} & src.ctb_type\n")
                     return -1
 
                 # -----------------------------------------------------------
@@ -268,10 +267,9 @@ class Maps ():
         return 0
     # --------------------------------------------------------------------------
 
-
     # -------------------------------------------------------------------------
     @staticmethod
-    def compile(srcs, contributor):
+    def compile_ctb (srcs, contributor):
         '''
         Compiles each entry in the contributor into possibly an expanded
         set of sources if the contributor value contains wildcards or a list
@@ -291,55 +289,57 @@ class Maps ():
            contributor = Product.CtbFgpas('fpga', ['Fpgas', [fpga0, fpga1])
            contributor = Product.CtFpgas('file', ['Files', ['cfgs/*.cfg'])
         '''
+        # ---------------------------------------------------------------------
 
-        prefix = contributor.prefix
+        prefix    = contributor.prefix
         dtype, vs = contributor.kvs
 
         if dtype == 'Builds':
             for build in vs:
 
                 # The kvs/namespace for the build
-                kvs = SimpleNamespace(object = build, id = build.id)
-                Maps.add_srcs(srcs, 'Builds', prefix, kvs)
+                kvs = SimpleNamespace (object = build, id = build.id)
+                Maps.add_srcs (srcs, 'Builds', prefix, kvs)
 
-            return len(vs)
+            return len (vs)
 
         if dtype == 'Files':
-            errs = 0
+            errs   = 0
             nfiles = 0
             for file_specs in vs:
-                files = glob.glob(os.path.expandvars(file_specs))
+                files = glob.glob (os.path.expandvars(file_specs))
 
                 # --------------------------------
                 # Check that some files were found
                 # --------------------------------
                 if len(files) == 0:
                     errs += 1
-                    print("\nERROR: No files found satisfying\n"
+                    print ("\nERROR: No files found satisfying\n"
                           f"       {file_specs}\n")
                     continue
                 elif errs:
                     # No reason to expand after have errors
                     continue
 
-                for file in files:
-                    path = os.path.realpath(os.path.expandvars(file))
-                    dirs, namext = os.path.split(path)
-                    dir = os.path.split(dirs)[1]
-                    name, ext = os.path.splitext(namext)
+                for fp in files:
+                    path         = os.path.realpath (os.path.expandvars (fp))
+                    dirs, namext = os.path.split    (path)
+                    dir_         = os.path.split    (dirs)[1]
+                    name, ext    = os.path.splitext (namext)
 
                     # The kvs/namspace for the file
-                    kvs = SimpleNamespace (object = file,
+                    kvs = SimpleNamespace (object = fp,
                                            path   = path,
-                                           dir    = dir,
+                                           dir    = dir_,
                                            name   = name,
                                            ext    = ext)
 
-                    Maps.add_srcs(srcs, 'Files', prefix, kvs)
-                nfiles += len(files)
+                    Maps.add_srcs (srcs, 'Files', prefix, kvs)
+
+                nfiles += len (files)
 
             if errs:
-                exit(-1)
+                sys.exit (-1)
             return nfiles
 
         if dtype == 'Fpgas':
@@ -347,13 +347,14 @@ class Maps ():
             for fpga in vs:
 
                 # The kvs/namespacer fo the fpga
-                kvs = SimpleNamespace (object     = fpga,
-                                       id         = fpga.id,
-                                      part        = fpga.part,
-                                      clock       = fpga.clock,
-                                      uncertainty = fpga.uncertainty)
-                Maps.add_srcs(srcs, 'Fpgas', prefix, kvs)
-            return len(vs)
+                kvs = SimpleNamespace (object      = fpga,
+                                       id          = fpga.id,
+                                       part        = fpga.part,
+                                       clock       = fpga.clock,
+                                       uncertainty = fpga.uncertainty)
+
+                Maps.add_srcs (srcs, 'Fpgas', prefix, kvs)
+            return len (vs)
 
         if dtype == 'Values':
             for id_val in vs:
@@ -366,7 +367,7 @@ class Maps ():
                                        id     = id,
                                        value  = val)
 
-                Maps.add_srcs(srcs, 'Values', prefix, kvs)
+                Maps.add_srcs (srcs, 'Values', prefix, kvs)
             return len(vs)
 
         return
@@ -378,15 +379,17 @@ def doit():
 
     import os
     import sys
-    sys.path.append(os.path.split(os.path.split(__file__)[0])[0])
+
+    sys.path.append (os.path.split (os.path.split(__file__)[0])[0])
 
     from vitispy.directory import Directory
-    sys.path.append(Directory.root)
+
+    sys.path.append (Directory.root)
     from vitispy.product import Product
     from vitispy.maps import Maps
 
     # Convenience variables
-    include_path = os.path.join ('$SNL_ROOT', 'include')
+    include_path = os.join ('$SNL_ROOT', 'include')
     includes     = Product.IncludePaths (root  = None,
                                          paths = include_path)
 
@@ -404,45 +407,47 @@ def doit():
                           includes =                 includes,
                           defines  =                  defines)
 
-    build0 = ('b0', Product.Build(top        = 'processStream',
-                                  tb         =  (tb, tb),
-                                  syn        =  (syn,),
-                                  ldflags    = 'ldFlags',
-                                  csim_argv  = 'csim_arg0',
-                                  cosim_argv = 'cosim_arg0'))
+    build0 = ('b0', Product.Build (top        = 'processStream',
+                                   tb         =  (tb, tb),
+                                   syn        =  (syn,),
+                                   ldflags    = 'ldFlags',
+                                   csim_argv  = 'csim_arg0',
+                                   cosim_argv = 'cosim_arg0'))
 
-    build1 = ('b1', Product.Build(top        = 'processStream',
-                                  tb         =  tb,
-                                  syn        =  syn,
-                                  ldflags    = 'ldFlags',
-                                  csim_argv  = 'csim_arg0',
-                                  cosim_argv = 'cosim_arg0'))
+    build1 = ('b1', Product.Build (top        = 'processStream',
+                                   tb         =  tb,
+                                   syn        =  syn,
+                                   ldflags    = 'ldFlags',
+                                   csim_argv  = 'csim_arg0',
+                                   cosim_argv = 'cosim_arg0'))
 
     files = '${SNL_TESTS}/tests/layers/networks/conv*_same/*.hh'
-    files = os.path.expandvars(files)
-    fpgas = (Product.Fpga('xcku115-flvb2104-2-i', '6', None, 'f0'),
-             Product.Fpga('xcku115-flvb2104-2-i', '5', None, 'f1'))
+    files = os.path.expandvars (files)
+    fpgas = (Product.Fpga ('xcku115-flvb2104-2-i', '6', None, 'f0'),
+             Product.Fpga ('xcku115-flvb2104-2-i', '5', None, 'f1'))
 
-    contributors = (Product.CtbBuilds('build', [build0, build1]),
-                    Product.CtbFiles('network', files),
-                    Product.CtbFpgas('fpga',    fpgas),
-                    Product.CtbValues('def', (1, 2, 3)))
+    contributors = (Product.CtbBuilds ('build',   [build0, build1]),
+                    Product.CtbFiles  ('network', files),
+                    Product.CtbFpgas  ('fpga',    fpgas),
+                    Product.CtbValues ('def',     (1, 2, 3)))
     template = "xyz-{build.id}-{network.name}-{fpga.id}-d{def.value}"
 
 
-    maps = Maps(contributors, Product._Ctb)
+    maps = Maps (contributors, Product._Ctb)
 
     idx = 0
-    for map in maps.maps:
-        s = template.format_map(map)
-        print(f"{idx:3d}: {s}")
+    for fmt_map in maps.maps:
+        s    = template.format_map (fmt_map)
+        print (f"{idx:3d}: {s}")
         idx += 1
 
     return 0
 # ------------------------------------------------------------------------------
 
 
+# ------------------------------------------------------------------------------
 if __name__ == "__main__":
 
     status = doit()
-    exit(status)
+    sys.exit(status)
+# ------------------------------------------------------------------------------
