@@ -21,6 +21,9 @@
 # -----------------------------------------------------------------------------
 
 function setup {
+
+    local called
+
     ### --------------------------------
     ### Get the full path of this script
     ### --------------------------------
@@ -56,6 +59,13 @@ function setup {
 
     local script_dir=`dirname $script_fn`
     export HLSBS_ROOT=`dirname $script_dir`
+
+    ### -----------------------------------------------------------------
+    ### Make `vitispy` importable as a normal package. The Vitis-internal
+    ### paths still arrive via HLSBS_PYPATHS + add_vitis_paths() at
+    ### script start-up; this just covers the package itself.
+    ### -----------------------------------------------------------------
+    ####export PYTHONPATH="${HLSBS_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
 }
 
 setup
@@ -148,6 +158,7 @@ function hlsVer ()
 # ------------------------------------------------------------------------------
 
 
+# ------------------------------------------------------------------------------
 function hlsPrj ()
 {
     local s=''
@@ -158,19 +169,27 @@ function hlsPrj ()
         s+=${tarr[@]}
     fi
 
-    if [[ -n "${HLSBS_PROJECT}" ]]; then
+    if [[ -n "${HLSBS_PROJECT}"       ]]; then
         s+=' --project='${HLSBS_PROJECT}
+    fi
+
+    if [[ -n "${HLSBS_PACKAGE_ROOT}"  ]]; then
+        s+=' --package-root='${HLSBS_PACKAGE_ROOT}
+    fi
+
+    if [[ -n "${HLSBS_PROJECT_ROOT}"  ]]; then
+        s+=' --project-root='${HLSBS_PROJECT_ROOT}
     fi
 
     if [[ -n "${HLSBS_PRODUCTS_ROOT}" ]]; then
         s+=' --products-root='${HLSBS_PRODUCTS_ROOT}
     fi
 
-    if [[ -n "${HLSBS_BUILD}"   ]];  then
-        s+=' --build='${HLSBS_BUILD}
+    if [[ -n "${HLSBS_BUILD_ROOT}"   ]];  then
+        s+=' --build-root='${HLSBS_BUILD_ROOT}
     fi
 
-    if [[ -n "${HLSBS_WORKSPACE}" ]] ; then
+    if [[ -n "${HLSBS_WORKSPACE}"    ]] ; then
         s+=' --workspace='${HLSBS_WORKSPACE}
     fi
 
@@ -187,23 +206,27 @@ function hlsCtx ()
         return
     fi
 
-    all=false
+    local all=false
     if [[ "$1" == @(-a|--a|--al|--all) ]]; then
        all=true
     fi
 
-#    explain="--explain"
-#    n=${#1}
-#    ex="${explain:0:$n}"
+#    local explain="--explain"
+#    local n=${#1}
+#    local ex="${explain:0:$n}"
 #    if [[ "$1" == "-e" || "$1" == $ex ]]; then
 #       echo "Print table"
 #       return 0
 #    fi
 
-    echo "HLSBS Project environment variables"
+    printf '\n\e[1mHLSBS Project Environment Variables\e[0m\n'
 
-    if  ${all} || [[ -n "${HLSBS_ROOT}"          ]] ; then
+    if  ${all} || [[ -n "${HLSBS_ROOT}"           ]] ; then
         echo   "HLSBS_ROOT           = ${HLSBS_ROOT}"
+    fi
+
+    if  ${all} || [[ -n "${HLSBS_VERSION}"        ]] ; then
+        echo   "HLSBS_VERSION        = ${HLSBS_VERSION}"
     fi
 
     if  ${all} || [[ -n "${HLSBS_XILINX_SETUP}"   ]] ; then
@@ -218,20 +241,24 @@ function hlsCtx ()
         echo   "HLSBS_PF             = ${HLSBS_PF}"
     fi
 
-    if  ${all} || [[ -n "${HLSBS_PROJECT_ROOT}"   ]] ; then
-        echo   "HLSBS_PROJECT_ROOT   = ${HLSBS_PROJECT_ROOT}"
-    fi
-
     if  ${all} || [[ -n "${HLSBS_PROJECT}"       ]]; then
         echo   "HLSBS_PROJECT        = ${HLSBS_PROJECT}"
+    fi
+
+    if  ${all} || [[ -n "${HLSBS_PACKAGE_ROOT}"  ]]; then
+        echo   "HLSBS_PACKAGE_ROOT   = ${HLSBS_PACKAGE_ROOT}"
+    fi
+
+    if  ${all} || [[ -n "${HLSBS_PROJECT_ROOT}" ]] ; then
+        echo   "HLSBS_PROJECT_ROOT   = ${HLSBS_PROJECT_ROOT}"
     fi
 
     if  ${all} || [[ -n "${HLSBS_PRODUCTS_ROOT}" ]] ; then
         echo   "HLSBS_PRODUCTS_ROOT  = ${HLSBS_PRODUCTS_ROOT}"
     fi
 
-    if  ${all} || [[ -n "${HLSBS_BUILD}"         ]] ; then
-        echo   "HLSBS_BUILD          = ${HLSBS_BUILD}"
+    if  ${all} || [[ -n "${HLSBS_BUILD_ROOT}"    ]] ; then
+        echo   "HLSBS_BUILD_ROOT     = ${HLSBS_BUILD_ROOT}"
     fi
 
     if  ${all} || [[ -n "${HLSBS_WORKSPACE}"     ]] ; then
@@ -242,12 +269,25 @@ function hlsCtx ()
         echo   "HLSBS_CFG_ROOT       = ${HLSBS_CFG_ROOT}"
     fi
 
-    if  ${all} || [[ -n "${HLSBS_IP_ROOT}"      ]] ; then
-        echo   "HLSBS_IP_ROOT        = ${HLSBS_IP_ROOT}"
-    fi
-
     if  ${all} || [[ -n "${HLSBS_IP_VERSION}"   ]] ; then
         echo   "HLSBS_IP_VERSION     = ${HLSBS_IP_VERSION}"
+    fi
+
+    printf '\n'
+
+
+    local names=("${!HLSBS_SUBMODULE@}")
+
+    local max=0
+    for n in "${names[@]}"; do
+        (( ${#n} > max )) && max=${#n}
+    done
+
+    if (( ${#names[@]} > 0 )); then
+        printf '\e[1mRedirected Submodules\e[0m\n'
+        local n
+        for n in "${names[@]}"; do printf '%-*s = %s\n' "$max" "$n" "${!n}"; done
+        printf '\n'
     fi
 }
 # ------------------------------------------------------------------------------
@@ -257,9 +297,10 @@ function hlsCtx ()
 function hlsWs ()
 {
     hlsCheck
-    status=$?
+
+    local status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     (export LD_LIBRARY_PATH=$HLSBS_LD_LIBRARY_PATH; set -f; \
@@ -272,9 +313,10 @@ function hlsWs ()
 function hlsGui ()
 {
     hlsCheck
-    status=$?
+
+    local status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     (export LD_LIBRARY_PATH=$HLSBS_LD_LIBRARY_PATH; set -f; \
@@ -289,12 +331,13 @@ function hlsGui ()
 function hlsCfg ()
 {
     hlsCheck
-    status=$?
+
+    local status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
-    s=''
+    local s=''
     if [[ -n "${HLSBS_CFG_ROOT}" ]] ; then
         s+=' --cfg-root='${HLSBS_CFG_ROOT}
     fi
@@ -306,14 +349,41 @@ function hlsCfg ()
 
 
 # ------------------------------------------------------------------------------
+# Manage a persistent Vitis gRPC server shared across hlsBs commands.
+#   hlsServer start   Launch a detached vitis-server, record it
+#                     in ~/.hlsbs/server-<xilinx-version>.json.
+#   hlsServer stop    Kill the recorded server and remove the state file.
+#   hlsServer status  Report pid/port/version/uptime.
+#
+# When a server is recorded, hlsCfg/hlsComp/hlsWs connect to it via gRPC
+# instead of starting their own.  Without a recorded server the commands
+# fall back to spawning a short-lived vitis-server per invocation.
+# ------------------------------------------------------------------------------
+function hlsServer ()
+{
+    hlsCheck
+
+    local status=$?
+    if  [[ $status != "0" ]] ; then
+        return $status 2>/dev/null; exit
+    fi
+
+    (export LD_LIBRARY_PATH=$HLSBS_LD_LIBRARY_PATH; set -f; \
+     $hlsPython ${HLSBS_ROOT}/vitispy/hlsServer.py "$@")
+}
+# ------------------------------------------------------------------------------
+
+
+# ------------------------------------------------------------------------------
 # Creates the HLS component
 # -------------------------
 function hlsComp ()
 {
     hlsCheck
-    status=$?
+
+    local status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     (export LD_LIBRARY_PATH=$HLSBS_LD_LIBRARY_PATH; set -f; \
@@ -328,9 +398,10 @@ function hlsComp ()
 function hlsRun ()
 {
     hlsCheck
-    status=$?
+
+    local status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     # ---------------------------------------------------------------
@@ -348,14 +419,16 @@ function hlsRun ()
     #
     # The trade-off is that this contains the kludge to this file.
     # ------------------------------------------------------------
+    local lpath
     if [[ $HLSBS_XILINX_VERSION == "2023.2" ]] ; then
         lpath=${HLSBS_LD_LIBRARY_PATH}:${XILINX_HLS}/lnx64/tools/fpo_v7_1
     else
         lpath=${HLSBS_LD_LIBRARY_PATH}
     fi
 
-    s=''
-    if [[ -n "${HLSBS_IP_ROOT}" ]] ; then
+    local s=''
+
+    if [[ -n "${HLSBS_IP_ROOT}"   ]];  then
         s+=' --ip-root='${HLSBS_IP_ROOT}
     fi
 
@@ -371,9 +444,10 @@ function hlsRun ()
 function hlsExe ()
 {
     hlsCheck
-    status=$?
+
+    local status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
     # ------------------------------------------------------------
@@ -386,8 +460,37 @@ function hlsExe ()
         export LD_LIBRARY_PATH=${XILINX_HLS}/lnx64/tools/fpo_v7_1
     fi
 
-    csim_exe=$(${HLSBS_ROOT}/vitispy/hlsExe.py $(hlsPrj) $1)
-    status=$?
+    # --------------------------------------------------------------
+    # Separate any arguments before a potential '--' from those after
+    # Those before are passed to hlsExe.py
+    # Those after  are passed to csim.exe
+    # --------------------------------------------------------------
+    local before=()
+    while [[ $# -gt 0 && "$1" != "--" ]]; do
+        before+=("$1"); shift;
+    done;
+    [[ "$1" == "--" ]] && shift;
+    local after=("$@")
+
+
+    # -----------------------------------------------------------
+    # hlsExe.py contains no vitis python,
+    # so can be executed with the normal system python executable
+        # csim_exe contains both the cism.exe and any command line
+    # parameters that hlsGdb.py did not consume. It is assumed
+    # that parameters that hlsGdb.py did not consume are destined
+    # for the csim.exe.
+    #
+    # Caveat:   If csim.exe contains command line options of the
+    #           same name as hlsGdb.py, then such parameters will
+    #           not be passed on.
+    # Solution: Use the usual convention of using '--' to separate
+    #           the parameters destined for hlsExe from those
+    #           destined to csim.exe.
+    # -----------------------------------------------------------
+    local csim_exe
+    csim_exe=$(python3 ${HLSBS_ROOT}/vitispy/hlsExe.py $(hlsPrj) "${before[@]}")
+    local status=$?
     if test $status -ne 0
     then
         if test $status -eq 1
@@ -396,10 +499,8 @@ function hlsExe ()
         fi
         return ${status}
     else
-        cmd="${csim_exe} ${@:2}"
-
         # Force shell to translate any variables
-        eval "$cmd"
+        ${csim_exe} "${after[@]}"
         return $?
     fi
 }
@@ -412,12 +513,45 @@ function hlsExe ()
 function hlsGdb ()
 {
     hlsCheck
-    status=$?
+
+    local status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
-    csim_exe=$(${HLSBS_ROOT}/vitispy/hlsGdb.py $(hlsPrj) $1)
+
+    # -----------------------------------------------------------
+    # hlsGdb.py contains no vitis python,
+    # so can be executed with the normal system python executable
+    #
+    # csim_exe contains both the cism.exe and any command line
+    # parameters that hlsGdb.py did not consume. It is assumed
+    # that parameters that hlsGdb.py did not consume are destined
+    # for the csim.exe.
+    #
+    # Caveat:   If csim.exe contains command line options of the
+    #           same name as hlsGdb.py, then such parameters will
+    #           not be passed on.
+    # Solution: Use the usual convention of using '--' to separate
+    #           the parameters destined for hlsExe from those
+    #           destined to csim.exe.
+    # -----------------------------------------------------------
+
+
+    # --------------------------------------------------------------
+    # Separate any arguments before a potential '--' from those after
+    # Those before are passed to hlsGdb.py
+    # Those after  are passed to csim.exe
+    # --------------------------------------------------------------
+    local before=()
+    while [[ $# -gt 0 && "$1" != "--" ]]; do
+        before+=("$1"); shift;
+    done;
+    [[ "$1" == "--" ]] && shift;
+    local after=("$@")
+
+    local csim_exe
+    csim_exe=$(${HLSBS_ROOT}/vitispy/hlsGdb.py $(hlsPrj) "${before[@]}")
     status=$?
     if test $status -ne 0
     then
@@ -438,10 +572,8 @@ function hlsGdb ()
             export LD_LIBRARY_PATH=${XILINX_HLS}/lnx64/tools/fpo_v7_1
         fi
 
-        cmd="gdb --args ${csim_exe} ${@:2}"
-
         # Force shell to translate any variables
-        eval $cmd
+        gdb --args ${csim_exe} "${after[@]}"
     fi
 }
 # ----------------------------------------------------------------------
@@ -451,6 +583,14 @@ function hlsGdb ()
 function hlsBs ()
 {
     man ${HLSBS_ROOT}/man1/hlsBs.1
+}
+# ----------------------------------------------------------------------
+
+
+# ----------------------------------------------------------------------
+function hlsBsInfo ()
+{
+    python3 ${HLSBS_ROOT}/vitispy/hlsBsInfo.py $@
 }
 # ----------------------------------------------------------------------
 
@@ -483,15 +623,17 @@ function hlsVersion ()
 
     # Check that everything is in order
     hlsCheck
-    status=$?
+
+    local status=$?
     if  [[ $status != "0" ]] ; then
-        return $? 2>/dev/null; exit
+        return $status 2>/dev/null; exit
     fi
 
 
+    # Clear an existing context
+    unset hlsPython
     unset HLSBS_LD_LIBRARY_PATH
-    unset HLSBS_PROJECT_IMPORT_PYPATHS
-    unset HLSBS_PROJECT_PYPATHS
+    unset HLSBS__PYPATHS
     unset XILINX_VCXX
 
     # If version has not been established
@@ -507,7 +649,13 @@ function hlsVersion ()
         return -1
     fi
 
-    eval `python3 ${HLSBS_ROOT}/vitispy/hlsPythonContext.py get`
+    local cmd=$(vitis -s ${HLSBS_ROOT}/vitispy/hlsPythonCtx.py 3 3>&1 1>/dev/null)
+    status=$?
+    if   [[ ${status} -ne 0 ]]; then
+        return ${status}
+    fi
+
+    eval ${cmd}
 
     if   [[ "${HLSBS_XILINX_VERSION}" == "2023.2" ]]; then
         export XILINX_VCXX=$XILINX_HLS/vcxx
@@ -532,7 +680,7 @@ function hlsAddManpath ()
     local man_path=${HLSBS_ROOT}/
 
     # Eliminate duplicates
-    mod_path=$(echo "$MANPATH" | tr ':' '\n' | awk '!seen[$0]++' | paste -sd: -)
+    local mod_path=$(echo "$MANPATH" | tr ':' '\n' | awk '!seen[$0]++' | paste -sd: -)
 
     # See if already on MANPATH
     if [[ ":${MANPATH}:" == *":${man_path}:"* ]]; then
@@ -547,6 +695,7 @@ function hlsAddManpath ()
 
 
 hlsAddManpath
+export HLSBS_VERSION=$(hlsBsInfo ${HLSBS_ROOT} --version)
 
 export -f hlsCheck
 export -f hlsVer
@@ -555,10 +704,12 @@ export -f hlsCtx
 export -f hlsWs
 export -f hlsGui
 export -f hlsCfg
+export -f hlsServer
 export -f hlsComp
 export -f hlsRun
 export -f hlsExe
 export -f hlsGdb
 export -f hlsBs
+export -f hlsBsInfo
 export -f hlsVersion
 export -f hlsAddManpath

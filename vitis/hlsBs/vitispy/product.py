@@ -8,18 +8,20 @@
 # contained in the LICENSE.txt file.
 # ----------------------------------------------------------------------------
 
+
+# ----------------------------------------------------------------------------
 import os
 import sys
 import re
 import inspect
-from .version import Version
+# ----------------------------------------------------------------------------
 
 
-
+# ----------------------------------------------------------------------------
 class Product:
 
-    from .fpga import Fpga
-
+    from vitispy.fpga    import Fpga
+    from vitispy.version import Version
 
     # --------------------------------------------------------------------------
     class Value:
@@ -32,7 +34,7 @@ class Product:
        '''
         # ----------------------------------------------------------------------
         def __init__ (self, id, value):
-            self.id = id
+            self.id    = id
             self.value = value
             return
         # ----------------------------------------------------------------------
@@ -48,21 +50,28 @@ class Product:
             - preserve: as is, but preserve the environment variable from
               translation
         '''
+        # ----------------------------------------------------------------------
         @staticmethod
-        def absolute (file) :
-            return os.path.expandvars (file)
+        def absolute (file_path) :
+            return os.path.expandvars (file_path)
+        # ----------------------------------------------------------------------
 
+        # ----------------------------------------------------------------------
         @staticmethod
-        def relative (file, to) :
-            return os.path.relpath (self.absolute(file), self.absolute(to))
+        def relative (file_path, to) :
+            return os.path.relpath (Product.File.absolute (file_path),
+                                    Product.File.absolute( to))
+        # ----------------------------------------------------------------------
 
+        # ----------------------------------------------------------------------
         @staticmethod
-        def preserve (file) :
+        def preserve (file_path) :
             search_pattern = r'\$\{?(\w+)\}?'
             sub_pattern    = r'%\1%'
-            return re.sub(search_pattern, sub_pattern, file)
-    # --------------------------------------------------------------------------
+            return re.sub (search_pattern, sub_pattern, file_path)
+        # ----------------------------------------------------------------------
 
+    # --------------------------------------------------------------------------
 
     # --------------------------------------------------------------------------
     class EnvString:
@@ -70,17 +79,21 @@ class Product:
         Prevents the translation of environmental variables by HLS in the
         configuration file by transforming them from ${env_var} to %env_var%.
         '''
+        # ----------------------------------------------------------------------
         @staticmethod
         def preserveAll (in_string) :
             search_pattern = r'\$\{?(\w+)\}?'
             sub_pattern    = r'%\1%'
             return re.sub(search_pattern, sub_pattern, in_string)
+        # ----------------------------------------------------------------------
 
+        # ----------------------------------------------------------------------
         @staticmethod
         def preserve (in_string):
             return '%' + in_string + '%'
-    # --------------------------------------------------------------------------
+        # ----------------------------------------------------------------------
 
+    # --------------------------------------------------------------------------
 
     # --------------------------------------------------------------------------
     class _Ctb:
@@ -101,7 +114,7 @@ class Product:
           e.g.     [ 'network' : [$NETWORKS/a.hh, $NETWORKS/b.hh,..] ]
         '''
         # --------------------------------------------------------------------------
-        def __init__(self, prefix, kvs):
+        def __init__ (self, prefix, kvs):
             '''
             Constructs a class consisting of a 2 element list
 
@@ -110,10 +123,9 @@ class Product:
                tvs:   A 2 element list consisting of a type and one or a list of values
             '''
             self.prefix = prefix
-            self.kvs = kvs
+            self.kvs    = kvs
             return
         # ----------------------------------------------------------------------
-
 
         # ----------------------------------------------------------------------
         def __str__(self):
@@ -124,46 +136,52 @@ class Product:
 
 
     # --------------------------------------------------------------------------
-    class CtbBuilds(_Ctb):
-        def __init__(self, prefix, builds):
-            if not isinstance(builds, (list, tuple)):
+    class CtbBuilds (_Ctb):
+        # ----------------------------------------------------------------------
+        def __init__ (self, prefix, builds):
+            if not isinstance (builds, (list, tuple)):
                 builds = (builds,)
-            super().__init__(prefix, ['Builds', builds])
+            super().__init__ (prefix, ['Builds', builds])
             return
+        # ----------------------------------------------------------------------
     # --------------------------------------------------------------------------
-
 
     # --------------------------------------------------------------------------
     class CtbFpgas (_Ctb):
-        def __init__(self, prefix, fpgas):
+        # ----------------------------------------------------------------------
+        def __init__ (self, prefix, fpgas):
             if not isinstance(fpgas, (list, tuple)):
                 fpgas = (fpgas,)
             super().__init__(prefix, ['Fpgas', fpgas])
             return
+        # ----------------------------------------------------------------------
     # --------------------------------------------------------------------------
 
 
     # --------------------------------------------------------------------------
     class CtbFiles (_Ctb):
-        def __init__(self, prefix, files):
-            if not isinstance(files, (list, tuple)):
+        # ----------------------------------------------------------------------
+        def __init__ (self, prefix, files):
+            if not isinstance (files, (list, tuple)):
                 files = (files,)
-            super().__init__ (prefix, ['Files', files])
+            super ().__init__ (prefix, ['Files', files])
             return
+        # ----------------------------------------------------------------------
     # --------------------------------------------------------------------------
 
 
     # --------------------------------------------------------------------------
     class CtbValues (_Ctb):
-        def __init__(self, prefix, values):
+        # ----------------------------------------------------------------------
+        def __init__ (self, prefix, values):
 
             err = True
             if isinstance (values, (list, tuple)):
-               if all(isinstance(item, Product.Value) for item in values):
-                   err = False
+                if all (isinstance(item, Product.Value) for item in values):
+                    err = False
 
             elif isinstance (values, Product.Value):
-                err = False
+                err    = False
                 values = (values,)
 
             if err :
@@ -176,52 +194,59 @@ class Product:
                       f"     : {frame.f_code.co_filename}\n"
                       f"     : {frame.f_code.co_name}:{frame.f_lineno}",
                        file=sys.stderr)
-                exit (-1)
+                sys.exit (-1)
 
-            super().__init__(prefix, ['Values', values])
+            super().__init__ (prefix, ['Values', values])
             return
+        # ----------------------------------------------------------------------
+
     # --------------------------------------------------------------------------
 
 
     # --------------------------------------------------------------------------
     class CfgTemplate:
-        def __init__(self, prefix, template):
-            self.prefix = prefix if prefix else 'cfg'
+        # ----------------------------------------------------------------------
+        def __init__ (self, prefix, template):
+            self.prefix   = prefix if prefix else 'cfg'
             self.template = template
             return
+        # ----------------------------------------------------------------------
+
     # --------------------------------------------------------------------------
 
 
     # --------------------------------------------------------------------------
     class CmpTemplate:
-        def __init__(self, prefix, template):
-            self.prefix = prefix if prefix else 'cmp'
+        # ----------------------------------------------------------------------
+        def __init__ (self, prefix, template):
+            self.prefix   = prefix if prefix else 'cmp'
             self.template = template
             return
+        # ----------------------------------------------------------------------
+
     # --------------------------------------------------------------------------
 
 
     # --------------------------------------------------------------------------
     @staticmethod
-    def add_root(root, paths):
+    def add_root (root, paths):
         add_dir = (lambda d, p:
-                   os.path.realpath(p if os.path.isabs(p)
-                                    else os.path.join(d, p)))
+                   os.path.realpath (p if os.path.isabs (p)
+                                     else os.path.join  (d, p)))
 
-        lt = (list, tuple)
         if paths:
-            tpaths = paths if isinstance(paths, (list, tuple)) else (paths,)
+            tpaths = paths if isinstance (paths, (list, tuple)) else (paths,)
             if root:
                 root_exp = os.path.expandvars (root)
+
                 # Add the root directory to non absolute paths
-                rpaths = (tuple([add_dir(root_exp, os.path.expandvars(path))
+                rpaths = (tuple([add_dir (root_exp, os.path.expandvars (path))
                                  for path in tpaths]))
             else:
-                rpaths = (tuple([os.path.expandvars(path)
+                rpaths = (tuple([os.path.expandvars (path)
                                  for path in tpaths]))
         return rpaths
     # --------------------------------------------------------------------------
-
 
     # --------------------------------------------------------------------------
     @staticmethod
@@ -235,19 +260,20 @@ class Product:
                 continue
 
             if errs == 0:
-                linenum = frame.f_lineno
+                linenum   = frame.f_lineno
                 co_method = frame.f_code.co_name
-                co_file = frame.f_code.co_filename
-                which = "Source file" if isfile else "Include path"
-                print(f"\nERROR: {which} not found, from\n"
-                        f"     : {co_file}\n"
-                        f"     : {co_method}:{linenum}", file=sys.stderr)
+                co_file   = frame.f_code.co_filename
+                which     = "Source file" if isfile else "Include path"
+                print (f"\nERROR: {which} not found, from\n"
+                         f"     : {co_file}\n"
+                         f"     : {co_method}:{linenum}", file=sys.stderr)
 
-            print(f"     : {fp}", file=sys.stderr)
+            print (f"     : {fp}", file=sys.stderr)
             errs += 1
 
         if errs:
-            print(file=sys.stderr)
+            print (file = sys.stderr)
+
         return errs
     # --------------------------------------------------------------------------
 
@@ -266,17 +292,17 @@ class Product:
         The definition of the included class
         '''
         # ----------------------------------------------------------------------
+        def __init__ (self, root, paths, type = 'rel_path'):
 
-        def __init__(self, root, paths, type='rel_path'):
-
-            self.frame = inspect.currentframe().f_back
-            self.root = root
-            self.paths = Product.add_root(root, paths)
-            self.errs = Product.check_fp(self.paths, self.frame, False)
-            self.type = type
+            self.frame = inspect.currentframe ().f_back
+            self.root  = root
+            self.paths = Product.add_root (root, paths)
+            self.errs  = Product.check_fp (self.paths, self.frame, False)
+            self.type  = type
             return
-    # --------------------------------------------------------------------------
+        # ----------------------------------------------------------------------
 
+    # --------------------------------------------------------------------------
 
     # --------------------------------------------------------------------------
     class DefineValue ():
@@ -289,13 +315,13 @@ class Product:
                   e.g. 10 or a logical symbolic, e.g. '{value}'
         '''
         # ----------------------------------------------------------------------
+        def __init__ (self, name, value):
+            self.name  =  name
+            self.type  = 'string'
+            self.value =  value
+        # ----------------------------------------------------------------------
 
-        def __init__(self, name, value):
-            self.name = name
-            self.type = 'string'
-            self.value = value
     # --------------------------------------------------------------------------
-
 
     # --------------------------------------------------------------------------
     class IncludeFile:
@@ -329,12 +355,14 @@ class Product:
         More likely one has defined a component contributor
         '''
         # ----------------------------------------------------------------------
-        def __init__(self, name, inc_path, rel_path=None):
-            self.name = name
-            self.value = inc_path
+        def __init__ (self, name, inc_path, rel_path = None):
+            self.name     = name
+            self.value    = inc_path
             self.rel_path = rel_path
-            self.type = 'rel_file' if rel_path else 'abs_file'
+            self.type     = 'rel_file' if rel_path else 'abs_file'
             return
+        # ----------------------------------------------------------------------
+
     # --------------------------------------------------------------------------
 
 
@@ -352,28 +380,29 @@ class Product:
           ldflags :  Any special load flags
         '''
         # ----------------------------------------------------------------------
-        def __init__(self, root, files, includes, defines, **kwargs):
+        def __init__ (self, root, files, includes, defines, **kwargs):
             # ---------------------------------------------------------------
             # The files, includes, defines can all be single, lists or tuples
             # For a consistent API, an single is converted to a tuple
             # ---------------------------------------------------------------
-            self.frame = inspect.currentframe().f_back
-            self.root = root
-            self.files = Product.add_root(root, files)
-            self.errs = Product.check_fp(self.files, self.frame, True)
+            self.frame    = inspect.currentframe ().f_back
+            self.root     = root
+            self.files    = Product.add_root (root, files)
+            self.errs     = Product.check_fp (self.files, self.frame, True)
             self.includes = (includes if isinstance (includes, (list, tuple))
                                                     else (includes,))
             self.inc_errs = 0
             for include in self.includes :
-                if not isinstance(include, Product.IncludePaths):
-                    self.inc_errs = 1
-                    self.errs += 1
-                    obj_type = type(includes).__name__
-                    linenum = self.frame.f_lineno
-                    co_method = self.frame.f_code.co_name
-                    co_file = self.frame.f_code.co_filename
+                if not isinstance (include, Product.IncludePaths):
 
-                    print(
+                    self.inc_errs = 1
+                    self.errs    += 1
+                    obj_type      = type (includes).__name__
+                    linenum       = self.frame.f_lineno
+                    co_method     = self.frame.f_code.co_name
+                    co_file       = self.frame.f_code.co_filename
+
+                    print (
                         f"\nERROR: In'Project.Sources', 'includes' is a {obj_type}\n"
                            "     :  must be a 'Product.IncludePaths'\n"
                           f"     :  {co_file}\n"
@@ -382,7 +411,7 @@ class Product:
 
             self.defines = defines
             if defines:
-                if not isinstance(defines, (list, tuple)):
+                if not isinstance (defines, (list, tuple)):
                     self.defines = (defines,)
 
             if kwargs:
@@ -390,8 +419,9 @@ class Product:
                     self.ldflags = kwargs['ldflags']
 
             return
-    # --------------------------------------------------------------------------
+        # ----------------------------------------------------------------------
 
+    # --------------------------------------------------------------------------
 
     # --------------------------------------------------------------------------
     class Build:
@@ -408,14 +438,14 @@ class Product:
            cosim_argsv A string giving the arguments to be passed to cosim
         '''
         # ----------------------------------------------------------------------
+        def __init__ (self, id, top, tb, syn, csim_argv, cosim_argv, ldflags = None):
 
-        def __init__(self, id, top, tb, syn, csim_argv, cosim_argv, ldflags = None):
-            self.id = id
-            self.top = top
-            self.tb = tb if isinstance(tb, (list, tuple)) else (tb,)
-            self.syn = syn if isinstance(syn, (list, tuple)) else (syn,)
-            self.ldflags = ldflags
-            self.csim_argv = csim_argv
+            self.id         = id
+            self.top        = top
+            self.tb         = tb  if isinstance (tb,  (list, tuple)) else (tb,)
+            self.syn        = syn if isinstance (syn, (list, tuple)) else (syn,)
+            self.ldflags    = ldflags
+            self.csim_argv  = csim_argv
             self.cosim_argv = cosim_argv
 
             errs = 0
@@ -423,10 +453,10 @@ class Product:
             # ------------------------------------------------------------------
             # Check that all members of self.tb and self.syn are Product.Sources
             # ------------------------------------------------------------------
-            frame = inspect.currentframe().f_back
-            tb_errs = self.check_sources(self.tb, frame, True)
-            syn_errs = self.check_sources(self.syn, frame, False)
-            errs += tb_errs + syn_errs
+            frame    = inspect.currentframe ().f_back
+            tb_errs  = self.check_sources (self.tb,  frame, True)
+            syn_errs = self.check_sources (self.syn, frame, False)
+            errs    += tb_errs + syn_errs
 
             # -------------------
             # Abort if any errors
@@ -444,28 +474,29 @@ class Product:
                         errs += src.inc_errs
 
             if errs:
-                print(file=sys.stderr)
-                exit(-1)
+                print (file=sys.stderr)
+                sys.exit (-1)
 
             return
         # ----------------------------------------------------------------------
 
-
         # ----------------------------------------------------------------------
         @staticmethod
         def check_sources(srcs, frame, istb):
-            idx = 0
-            errs = 0
-            for src in srcs:
-                if not isinstance(src, Product.Sources):
-                    errs += 1
-                    obj_type = type(src).__name__
-                    linenum = frame.f_lineno
-                    co_method = frame.f_code.co_name
-                    co_file = frame.f_code.co_filename
-                    which = "tb" if istb else "syn"
 
-                    print(
+            idx  = 0
+            errs = 0
+
+            for src in srcs:
+                if not isinstance (src, Product.Sources):
+                    errs     += 1
+                    obj_type  = type (src).__name__
+                    linenum   = frame.f_lineno
+                    co_method = frame.f_code.co_name
+                    co_file   = frame.f_code.co_filename
+                    which     = "tb" if istb else "syn"
+
+                    print (
                         f"\nERROR: In 'Project.Build', '{which}[{idx}]'"
                         f" is of type '{obj_type}'.\n"
                            "     : Must be of type 'Product.Sources'\n"
@@ -476,7 +507,6 @@ class Product:
         # ----------------------------------------------------------------------
 
     # --------------------------------------------------------------------------
-
 
     # --------------------------------------------------------------------------
     class Contributors (list):
@@ -491,7 +521,7 @@ class Product:
         # ----------------------------------------------------------------------
         def __init__ (self, ctb_builds, ctb_fpgas, *args):
 
-            stem  = self.__module__
+            stem = self.__module__
             errs = 0
             keys = []
 
@@ -508,7 +538,7 @@ class Product:
 
                     # Only report the first error scene
                     if err:
-                        errs += err;
+                        errs += err
                         break
 
 
@@ -524,7 +554,7 @@ class Product:
 
                 errs += self.check (idx, ctb, (Product.CtbFiles,Product.CtbValues),
                                     keys, stem, errs)
-                idx += 1
+                idx  += 1
 
 
             if errs :
@@ -533,12 +563,11 @@ class Product:
                        f"     : {frame.f_code.co_filename}\n"
                        f"     : {frame.f_code.co_name}:{frame.f_lineno}\n",
                         file = sys.stderr)
-                exit (-1)
+                sys.exit (-1)
 
             self.append (ctb_builds)
             self.append (ctb_fpgas)
             self.extend (args)
-
 
             return
         # ----------------------------------------------------------------------
@@ -547,8 +576,10 @@ class Product:
         # ----------------------------------------------------------------------
         @staticmethod
         def check (ctb_idx, ctb, allowed, keys, stem, errs):
-            cls_name = lambda cls: (type(cls) if not type(cls).__module__ == stem
-                                    else '<' + type(cls).__qualname__ + '>')
+
+            def cls_name (cls):
+                return (type (cls) if not type (cls).__module__ == stem
+                        else '<' + type (cls).__qualname__ + '>')
 
 
             # --------------------------------------------------------
@@ -572,12 +603,12 @@ class Product:
             duplicate = None
             for idx, prefix, key, cls in keys:
                 if (ctb_prefix == prefix) and (ctb_idx != idx) :
-                   duplicate = [idx, prefix, key, cls]
-                   break;
+                    duplicate = [idx, prefix, key, cls]
+                    break
 
             # Only record if not a duplicate
             if  duplicate is None:
-                keys.append ([ctb_idx, ctb_prefix, ctb_key, cls_name(ctb)])
+                keys.append ([ctb_idx, ctb_prefix, ctb_key, cls_name (ctb)])
 
 
             # ----------------------------------------------
@@ -590,7 +621,7 @@ class Product:
                 # If this the first error seen
                 # ----------------------------
                 if errs == 0:
-                    estr += f"\nERROR: In Products.Contributors"
+                    estr += "\nERROR: In Products.Contributors"
 
                 estr += f"\n     * Contributor #{ctb_idx} {cls_name(ctb)}"
 
@@ -598,7 +629,7 @@ class Product:
                 # Have passed an illegal contributor type
                 # ---------------------------------------
                 if ctb_err:
-                    estr += f"\n     : Must be of type(s) :  "
+                    estr += "\n     : Must be of type(s) :  "
                     prefix = ''
                     for cls in allowed :
                         estr += prefix + '<' + cls.__qualname__ + '>'
@@ -610,9 +641,7 @@ class Product:
                 if  duplicate:
                     dup = duplicate
                     estr += f" and \n     : Contributor #{dup[0]} {dup[3]}\n"
-                    estr +=   f"     : Have a duplicate prefixes: '{ctb_prefix}'\n"
-
-
+                    estr += f"     : Have a duplicate prefixes: '{ctb_prefix}'\n"
 
                 print (estr, file = sys.stderr)
                 return -1
@@ -621,7 +650,6 @@ class Product:
         # ----------------------------------------------------------------------
 
     # --------------------------------------------------------------------------
-
 
     # --------------------------------------------------------------------------
     class Components:
@@ -715,7 +743,7 @@ class Product:
                     for ctb in ctbs[ctb_beg:]:
 
                         ctb_type = ctb.kvs[0]
-                        ctb_beg = 0
+                        ctb_beg  = 0
 
                         if   ctb_type == 'Files':
                             template += '-{' + ctb.prefix + '.name}'
@@ -742,8 +770,10 @@ class Product:
         # ----------------------------------------------------------------------
         @staticmethod
         def check (clsObj, clsName, expected, stem, errs):
-            cls_name = lambda cls: (type(cls) if not type(cls).__module__ == stem
-                                    else '<' + type(cls).__qualname__ + '>')
+
+            def cls_name (cls):
+                return (type (cls) if not type (cls).__module__ == stem
+                        else '<' + type (cls).__qualname__ + '>')
 
             # --------------------------
             # Check the class is allowed
@@ -760,7 +790,7 @@ class Product:
                 # If this the first error seen
                 # ----------------------------
                 if errs == 0:
-                    estr += f"\nERROR: In Products.Components (contributors, cfg_template, cmp_template)"
+                    estr += "\nERROR: In Products.Components (contributors, cfg_template, cmp_template)"
                 estr += (f"\n     : Argument '{clsName}' is of type {cls_name(clsObj)}"
                          f"\n     * Must be of type: " + '<' + expected.__qualname__ + '>')
 
@@ -772,46 +802,48 @@ class Product:
 
     # --------------------------------------------------------------------------
 
-
     # --------------------------------------------------------------------------
     class Vivado:
-        def __init__(self, flow = None, syn_dcp = None):
-            self.flow = flow if flow else 'syn'
+
+        # ----------------------------------------------------------------------
+        def __init__ (self, flow = None, syn_dcp = None):
+            self.flow    = flow    if flow    else 'syn'
             self.syn_dcp = syn_dcp if syn_dcp else '1'
             return
         # ----------------------------------------------------------------------
 
+        # ----------------------------------------------------------------------
         @staticmethod
         def add_arguments(parser):
-            parser.add_argument('--flow', help='Define vivado = flow')
-            parser.add_argument('--dcp', help='Generate DCP')
+            parser.add_argument ('--flow', help = 'Define vivado = flow')
+            parser.add_argument ('--dcp',  help = 'Generate DCP')
             return
         # ----------------------------------------------------------------------
 
         # ----------------------------------------------------------------------
         # Print the Vivado specification
         # ----------------------------------------------------------------------
-        def print(self, printer):  # Vivado
+        def print (self, printer):  # Vivado
             print()
-            printer.line('Vivado.flow', self.flow)
-            printer.line('      .syn_dcp', self.syn_dcp)
+            printer.line ('Vivado .flow',    self.flow)
+            printer.line ('       .syn_dcp', self.syn_dcp)
             return
         # ----------------------------------------------------------------------
 
         # ----------------------------------------------------------------------
 
-        def add(self, cfg_file):
+        def add (self, cfg_file):
 
             # -----------------------------
             # Deprecated starting at 2026.1
             # -----------------------------
-            cfg_file.set_value(section='hls',
-                               key='vivado.flow',
-                               value=self.flow)
+            cfg_file.set_value (section = 'hls',
+                                key     = 'vivado.flow',
+                                value   = self.flow)
 
-            cfg_file.set_value(section='hls',
-                               key='vivado.syn_dcp',
-                               value=self.syn_dcp)
+            cfg_file.set_value (section = 'hls',
+                               key      = 'vivado.syn_dcp',
+                               value    = self.syn_dcp)
             return
         # ----------------------------------------------------------------------
 
@@ -833,20 +865,20 @@ class Product:
             # Construct the package IP
             # ------------------------------------------------------------------
             def __init__(self, name, vendor, version = None, library = None):  # Package.Ip
-                self.frame = inspect.currentframe().f_back
+                self.frame         = inspect.currentframe ().f_back
                 self.name_template = name
-                self.vendor = vendor
-                self.version = version
-                self.library = library if library else 'hls'
-                self.name = None
+                self.vendor        = vendor
+                self.version       = version
+                self.library       = library if library else 'hls'
+                self.name          = None
                 return
             # ------------------------------------------------------------------
 
-
             # ------------------------------------------------------------------
-            def resolve(self, git):
+            def resolve (self, git):
 
-                if isinstance(self.version, str):
+
+                if isinstance (self.version, str):
                     self.version = os.path.expandvars (self.version).format_map (git.map)
                     return
 
@@ -854,7 +886,11 @@ class Product:
                 if self.version is None:
                     choices = os.getenv ('HLSBS_IP_VERSION')
                     if choices is None:
-                        choices = git
+                        if git.valid:
+                            choices = git
+                        else:
+                            self.version = "Default"
+                            return
                 else:
                     choices = self.version
 
@@ -869,7 +905,7 @@ class Product:
 
                     if choice is None:
                         continue
-                    if isinstance(choice, type (git)):
+                    if isinstance (choice, type (git)):
                         is_git = True
 
                     if is_git:
@@ -908,28 +944,29 @@ class Product:
                         sys.exit(-1)
 
                 return
+            # -------------------------------`----------------------------------
 
             # -------------------------------`----------------------------------
             # Add the Package IP command line arguments to the parser
             # ------------------------------------------------------------------
-
             @staticmethod
             def add_arguments(parser):   # Package.Ip
-                parser.add_argument(
-                    '--ip_package',
-                    help='Package Name',
-                    action='append',
-                    dest='package')
-                parser.add_argument(
-                    '--ip_vendor',
-                    help='Package Vendor',
-                    dest='vendor')
-                parser.add_argument(
-                    '--ip_library', help='Library', dest='library')
-                parser.add_argument(
-                    '--ip_version',
-                    help='Version Number',
-                    dest='version')
+                parser.add_argument ('--ip_package',
+                                     help    = 'Package Name',
+                                     action  = 'append',
+                                     dest    = 'package')
+
+                parser.add_argument ('--ip_vendor',
+                                     help    = 'Package Vendor',
+                                     dest    = 'vendor')
+
+                parser.add_argument ('--ip_library',
+                                     help    = 'Library',
+                                     dest    = 'library')
+
+                parser.add_argument ('--ip_version',
+                                     help    = 'Version Number',
+                                     dest    = 'version')
 
                 return
             # ------------------------------------------------------------------
@@ -937,24 +974,26 @@ class Product:
             # ------------------------------------------------------------------
             # Print the package IP specification
             # ------------------------------------------------------------------
-
             def print(self, printer):     # Package.Ip
 
-                # This is�� printed with configuration/component
+                # This is printed with configuration/component
                 # if self.name : print (f"\n{'Name'          :{n}s}: {self.name}")
 
-                print()
-                printer.line('Ip    .Vendor', self.vendor)
-                printer.line('      .Version', self.version)
-                printer.line('      .Library', self.library)
+                print ()
+                printer.line ('Ip     .Vendor',  self.vendor)
+                printer.line ('       .Version', self.version)
+                printer.line ('       .Library', self.library)
                 return
             # ------------------------------------------------------------------
 
+            # ------------------------------------------------------------------
             name_template: str
-            name: str
-            vendor: str
-            library: str
-            version: str
+            name:          str
+            vendor:        str
+            library:       str
+            version:       str
+            # ------------------------------------------------------------------
+
         # ----------------------------------------------------------------------
         # END: Product.Package.Ip
         # ---------------------------------------------------------------------
@@ -970,15 +1009,7 @@ class Product:
             # ------------------------------------------------------------------
             def __init__(self, format = None, syn = None):   # Package.Output
                 self.format = format if format else 'ip_catalog'
-                self.syn = syn if syn else 'false'
-                return
-            # ------------------------------------------------------------------
-
-            # ------------------------------------------------------------------
-            # Add the package output command line parameters to the parser
-            # ------------------------------------------------------------------
-            @staticmethod
-            def add_arguments(parser):        # Package.Output
+                self.syn    = syn    if syn    else 'false'
                 return
             # ------------------------------------------------------------------
 
@@ -988,22 +1019,22 @@ class Product:
             def print(self, printer):         # Package.Output
 
                 print()
-                printer.line('Output.format', self.format)
-                printer.line('      .syn', 'True' if self.syn else 'False')
+                printer.line('Output .format', self.format)
+                printer.line('       .syn', 'True' if self.syn else 'False')
                 return
             # ------------------------------------------------------------------
 
             # ------------------------------------------------------------------
             # Add the package command line parameters to the parser
             # ------------------------------------------------------------------
-
             @staticmethod
-            def add_arguments(parser):       # Package.Output
-                parser.add_argument('--format', help='Output format')
-                parser.add_argument(
-                    '--syn',
-                    action='store_true',
-                    help='Synthesis Output')
+            def add_arguments (parser):       # Package.Output
+                parser.add_argument ('--format',
+                                     help = 'Output format')
+
+                parser.add_argument ('--syn',
+                                     action = 'store_true',
+                                     help   = 'Synthesis Output')
                 return
             # ------------------------------------------------------------------
 
@@ -1019,63 +1050,60 @@ class Product:
             # -----------------------------
             # Deprecated starting at 2026.1
             # -----------------------------
-            if Version.version < '2026.1':
-                cfg_file.set_value(section='hls',
-                                   key='flow_target',
-                                   value='vivado')
+            if Product.Version.version < '2026.1':
+                cfg_file.set_value (section = 'hls',
+                                    key     = 'flow_target',
+                                    value   = 'vivado')
 
-            cfg_file.set_value(section='hls',
-                               key='package.ip.name',
-                               value=self.ip.name)
+            cfg_file.set_value (section = 'hls',
+                                key     = 'package.ip.name',
+                                value   =  self.ip.name)
 
-            cfg_file.set_value(section='hls',
-                               key='package.ip.vendor',
-                               value=self.ip.vendor)
-            cfg_file.set_value(section='hls',
-                               key='package.ip.library',
-                               value=self.ip.library)
+            cfg_file.set_value (section = 'hls',
+                                key     = 'package.ip.vendor',
+                                value   =  self.ip.vendor)
 
-            cfg_file.set_value(section='hls',
-                               key='package.ip.version',
-                               value=self.ip.version)
+            cfg_file.set_value (section = 'hls',
+                                key     = 'package.ip.library',
+                                value   = self.ip.library)
 
-            cfg_file.set_value(section='hls',
-                               key='package.output.format',
-                               value=self.output.format)
+            cfg_file.set_value (section = 'hls',
+                                key     = 'package.ip.version',
+                                value   =  self.ip.version)
 
-            cfg_file.set_value(section='hls',
-                               key='package.output.syn',
-                               value=self.output.syn)
+            cfg_file.set_value (section = 'hls',
+                                key     = 'package.output.format',
+                               value    =  self.output.format)
+
+            cfg_file.set_value (section = 'hls',
+                                key     = 'package.output.syn',
+                                value   = self.output.syn)
 
             return
         # ----------------------------------------------------------------------
-
 
         # ----------------------------------------------------------------------
         @staticmethod
-        def add_arguments(parser):           # Package
-            Product.Package.Ip.    add_arguments(parser)
-            Product.Package.Output.add_arguments(parser)
+        def add_arguments (parser):           # Package
+            Product.Package.Ip.    add_arguments (parser)
+            Product.Package.Output.add_arguments (parser)
             return
         # ----------------------------------------------------------------------
-
 
         # ---------------------------------------------------------------------
-
-        def print(self, printer):                  # Package
-            self.ip    .print(printer)
-            self.output.print(printer)
+        def print (self, printer):                  # Package
+            self.ip    .print (printer)
+            self.output.print (printer)
             return
         # ----------------------------------------------------------------------
 
-
         # ----------------------------------------------------------------------
-        def __init__(self, ip, output = None):     # Package
-            self.ip = ip
-            self.output = output if output else Product.Package.Output()
+        def __init__ (self, ip, output = None):     # Package
+            self.ip     = ip
+            self.output = output if output else Product.Package.Output ()
             return
 
-        ip: Ip
+        ip:     Ip
         output: Output
         # ------------------------------------------------------------------
 
@@ -1083,34 +1111,34 @@ class Product:
     # END: Product.Package
     # ----------------------------------------------------------------------
 
-
     # ----------------------------------------------------------------------
-    def __init__(self, project, components, package, vivado = None): # Product
+    def __init__ (self, project, components, package, vivado = None): # Product
 
         # ----------------------------------------------------------------
         # Targets are precompiled components, i.e. they have not had their
         # logical symbols resolved yet.
         # ---------------------------------------------------------------
-        self.targets = components
-        self.project = project
+        self.targets         = components
+        self.project         = project
         self.project.package = package
-        self.project.vivado = vivado if vivado else Product.Vivado()
+        self.project.vivado  = vivado if vivado else Product.Vivado ()
 
         package.ip.resolve(project.git)
 
         return
     # ----------------------------------------------------------------------
 
+    # ----------------------------------------------------------------------
+    def print (self, printer, quiet):  # Product
+        self.package.print (printer)
+        self.vivado. print (printer)
+        return
+    # ----------------------------------------------------------------------
 
     # ----------------------------------------------------------------------
-    def print(self, printer, quiet):  # Product
-        self.package.print(printer)
-        self.vivado. print(printer)
-        return
-
-    def add(self, cfg_file):          # Product
-        self.package.add(cfg_file)
-        self.vivado.add(cfg_file)
+    def add (self, cfg_file):          # Product
+        self.package.add (cfg_file)
+        self.vivado.add  (cfg_file)
         return
     # --------------------------------------------------------------------------
 

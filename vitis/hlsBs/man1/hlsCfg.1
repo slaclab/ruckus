@@ -20,16 +20,34 @@ A list of component names to perform the action (\fIclean\fR, \fIcreate\fR,
 Displays this message\
 
 .TP
+\fB\-\-project = \fIPROJECT_FILE\fR
+A project file is the standard method used by all the \fBhls\fR build utilities
+of capturing the stable command line options in a file that can be saved in GIT.
+Default is the environment variable \fIHLSBS_PROJECT\fR.
+
+.TP
+\fB\-\-project-root = \fIPROJECT ROOT\fR
+The project's root directory
+
+.TP
+\fB\-\-products-root = \fIPRODUCTS ROOT\fR
+The products' root directory
+
+.TP
+\fB\-\-build-root = \fIBUILD ROOT\fR
+The build root directory
+
+.TP
+\fB \-\-cfg_root = \fICFG_ROOT\fR
+The configuration files' directory. Although typically specified in the project
+file, this overrides that defintion and is useful for one-of/throw-away
+experimentation. The environment variable \fBHLSBS_CFG_ROOT\fR can also be used.
+
+.TP
 \fB\-w, \-\-workspace = \fIWORKSPACE\fR
 The target workspace. Although typically specified in the project file, this
 overrides that definition and is useful for one-off/throw-away experimentation.
 The environment variable \fBHLSBS_WORKSPACE\fR can also be used.
-
-.TP
-\fB \-\-cfg_root = \fICFG_ROOT\fR
-The configuration file directory. Although typically specified in the project
-file, this overrides that defintion and is useful for one-of/throw-away
-experimentation. The environment variable \fBHLSBS_CFG_ROOT\fR can also be used.
 
 .TP
 \fB\-\-components=...
@@ -47,12 +65,6 @@ completeness. The default is to create the component.
 \fB\-\-verbose
 Enables more extensive output which is useful for diagnostics.  The default
 is 'False'.
-
-.TP
-\fB\-\-project = \fIPROJECT_FILE\fR
-A project file is the standard method used by all the \fBhls\fR build utilities
-of capturing the stable command line options in a file that can be saved in GIT.
-Default is the environment variable \fIHLSBS_PROJECT\fR.
 
 
 .SH ACTIONS

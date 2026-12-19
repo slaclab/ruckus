@@ -9,8 +9,9 @@
 # ----------------------------------------------------------------------------
 
 import os
+import re
 
-
+# ----------------------------------------------------------------------------
 class VitisVersion:
     '''
     DESCRIPTION
@@ -38,24 +39,21 @@ class VitisVersion:
      - Minor version number  .2
     '''
     # --------------------------------------------------------------------------
-    #
-
-    def __init__(self):
-        import re
+    def __init__ (self):
 
         # ----------------------------------------------------------
         # FAST search -- find the version in the directory path
         # -----------------------------------------------------
         regexpr = r"20[0-9][0-9]\.[0-9]"
-        vdir = os.getenv('XILINX_HLS')
+        vdir    = os.getenv('XILINX_HLS')
         while vdir:
             vdir, full = os.path.split(vdir)
-            version = re.search(regexpr, full)
+            version    = re.search(regexpr, full)
             if version:
-                full = version.group()
+                full         = version.group()
                 self.version = full[0:6]
-                self.major = full[0:4]
-                self.minor = full[5:6]
+                self.major   = full[0:4]
+                self.minor   = full[5:6]
                 return
         # ----------------------------------------------------------
 
@@ -65,23 +63,27 @@ class VitisVersion:
         import subprocess
 
         try:
-            result = subprocess.run(['vitis', '--version'],
-                                    capture_output=True, text=True)
+            result = subprocess.run (['vitis', '--version'],
+                                     capture_output=True, text=True)
 
         except FileNotFoundError:
-            print("failure")
+            print ("failure")
             return
 
         else:
             regexpr = r"v20[0-9][0-9]\.[0-9]"
             version = re.search(regexpr, result.stdout)
-            full = version.group()
+            full         = version.group()
             self.version = full[1:7]
-            self.major = full[1:5]
-            self.minor = full[6:7]
+            self.major   = full[1:5]
+            self.minor   = full[6:7]
 
         return
-    # --------------------------------------------------------------------------
+    # ------------------------------------------------------------------------
+
+# ----------------------------------------------------------------------------
 
 
-Version = VitisVersion()
+# ----------------------------------------------------------------------------
+Version = VitisVersion ()
+# ----------------------------------------------------------------------------

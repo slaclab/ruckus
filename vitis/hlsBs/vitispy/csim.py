@@ -29,26 +29,21 @@
 import argparse
 import sys
 import os
-import runpy
 
-runpy.run_path(os.getenv('HLSBS_IMPORT_PYPATHS'),
-               run_name='add_paths ' + str(sys.path))
+#from vitispy._pypaths      import add_vitis_paths
+#add_vitis_paths()
 
-
-# -------------------------------------------------------
-# Augment the python path with the directory of this file
-dir = os.path.split(os.path.split(__file__)[0])[0]
-sys.path.append(dir)
-
-from vitispy.project import Project
-from vitispy.workspace import Workspace
+from vitispy.project       import Project
+from vitispy.workspace     import Workspace
 from vitispy.componentInfo import ComponentInfo
+from vitispy.sgrseq        import SgrSeq
+
 
 # ------------------------------------------------------
 
 
 # ------------------------------------------------------------------------------
-def check_project_file(project_file):
+def check_project_file (project_file):
     '''
     Check if the project file has been specified and exists
 
@@ -60,15 +55,16 @@ def check_project_file(project_file):
       False, otherwise
     '''
     # --------------------------------------------------------------------------
+    ERROR = SgrSeq.red + "ERROR" + SgrSeq.nrm
     if not project_file:
-        print("ERROR: No project file specified, either \n"
-              "       a) Define HLSBS_PROJECT or\n"
-              "       b) --project=<project_file>\n")
+        print (f"\n{ERROR}: No project file specified, either \n"
+                "       a) Define HLSBS_PROJECT or\n"
+                "       b) --project=<project_file>\n")
         return False
 
-    if not os.path.isfile(os.path.expandvars(project_file)):
-        print("ERROR: Project file not found\n"
-              f"       {project_file}")
+    if not os.path.isfile (os.path.expandvars (project_file)):
+        print (f"\n{ERROR}: Project file not found\n"
+               f"       {project_file}\n")
         return False
 
     return True
@@ -88,9 +84,7 @@ def check_project_file(project_file):
      The full component path or exits with an error
 '''
 # ------------------------------------------------------------------------------
-
-
-def get_component_path(workspace, component):
+def get_component_path (workspace, component):
 
     # ------------------------------------------------------------
     # Check if the target component is a fully specified directory
@@ -99,98 +93,110 @@ def get_component_path(workspace, component):
     if exists:
         return component
 
-    # ------------------------------------------------------
-    # Not a fully specified directory, tack on the workspace
-    # ------------------------------------------------------
-    ws = Workspace.get(workspace)
-    exists = Workspace.exists(ws)
+    componentPath = os.path.join (workspace, component)
+    exists = os.path.isdir (componentPath)
     if not exists:
-        print(f"ERROR: Workspace {ws} was not found", file=sys.stderr)
-        sys.exit(-1)
-
-    componentPath = os.path.join(ws, component)
-    exists = os.path.isdir(componentPath)
-    if not exists:
+        ERROR = SgrSeq.red + "ERROR" + SgrSeq.nrm
         print(
-            f"ERROR: Component {componentPath} was not found", file=sys.stderr)
-        sys.exit(-2)
+            f"\n{ERROR}: Component {componentPath} was not found\n",
+            file = sys.stderr)
+        sys.exit (-2)
     else:
         return componentPath
 # ------------------------------------------------------------------------------
 
 
 # ------------------------------------------------------------------------------
-def get(org_file, command):
+def get (org_file, command):
 
-    parser = argparse.ArgumentParser(prog='hlsCsimGet',
-                                     add_help=False,
-                                     fromfile_prefix_chars='@',
-                                     epilog='',
-                                     description='''
+    parser = argparse.ArgumentParser(prog                  ='hlsCsimGet',
+                                     add_help              =  False,
+                                     fromfile_prefix_chars = '@',
+                                     epilog                = '',
+                                     description           = '''
     Returns the csim.exe command complete with argv as a string to be
     executed at the command line. This is generally not invoked directly but
     used as a utility function for other shell commands''')
 
-    Project  .add_arguments(parser)
-    Workspace.add_arguments(parser)
-    parser.   add_argument('components',
-                           nargs='?',
-                           help="The target component")
+    Project  .add_arguments (parser)
+    Workspace.add_arguments (parser)
+    parser.   add_argument  ('components',
+                            nargs = '?',
+                            help="The target component")
     parser.   add_argument('-h',
                            '--help',
-                           action='store_true',
-                           help='Show custom help')
+                           action = 'store_true',
+                           help   = 'Show custom help')
 
-    args, unknown = parser.parse_known_args()
+    args, unknown = parser.parse_known_args ()
 
     if args.help:
-        sys.exit(1)
+        sys.exit (1)
 
-    workspace = args.workspace
+    workspace  = args.workspace
     components = args.components
 
     # ----------------------------------------
     # Extract the project specific information
     # ----------------------------------------
     if not check_project_file(args.project):
-        sys.exit(-1)
-    needs = Project.Need.Workspace
-    project = Project(needs,
-                      args.project,
-                      args.root,
-                      args.products_root,
-                      None,                 # Build_Root not needed
-                      args.workspace,
-                      None,                 # Cfg_Root   not needed
-                      None)                 # Ip_Root    not needed
+        sys.exit (-1)
+
+    needs   = Project.Need.Workspace
+    project = Project (needs,
+                       args.project,
+                       args.package_root,
+                       args.project_root,
+                       args.products_root,
+                       args.build_root,
+                       args.workspace,
+                       None,                 # Cfg_Root   not needed
+                       None)                 # Ip_Root    not needed
     if project.error:
-        status = project.report(needs)
+        status = project.report (project.error)
         return status
 
     workspace = project.workspace
 
-    if not workspace:
-        print("ERROR: No workspace provide, specify one in\n"
-              "       either: --workspace on the command line or\n"
-              "       or    : in the project file",
-              file=sys.stderr)
+    if not workspace :
+        Workspace.no_workspace_msg ()
         sys.exit(-1)
+
+    # ------------------------------------------------------
+    # Not a fully specified directory, tack on the workspace
+    # ------------------------------------------------------
+    exists = Workspace.exists (workspace)
+    if not exists:
+        Workspace.not_exists_msg (workspace)
+        sys.exit(-1)
+
+    valid = Workspace.isvalid (workspace)
+    if not valid:
+        Workspace.invalid_msg (workspace)
+        sys.exit (-1)
 
     if not components:
-        print("ERROR: No component to run provided\n"
-              "       try " + command + " --help", file=sys.stderr)
-        sys.exit(-1)
+        print ("ERROR: No component to run provided\n"
+               "       try " + command + " --help", file=sys.stderr)
+        sys.exit (-1)
 
-    componentPath = get_component_path(workspace, components)
-    info = ComponentInfo(componentPath)
-    exists = os.path.isfile(info.csim_exe)
+    componentPath = get_component_path (workspace, components)
+    info          = ComponentInfo      (componentPath)
+    exists        = os.path.isfile     (info.csim_exe)
 
     if not exists:
         print(f"ERROR: Executable {info.csim_exe} was not found",
-              file=sys.stderr)
-        sys.exit(-3)
+              file = sys.stderr)
+        sys.exit (-3)
 
-    cmd = info.csim_exe + ' ' + info.csim_argv
-    print(cmd)
-    sys.exit(0)
+    # --------------------------------------------------------------
+    # The unknown arguments are treated as the command line
+    # arguments to the csim exe.
+    # Concatentate them into a space separated list and past them on
+    # --------------------------------------------------------------
+    cmd_args = " ".join (str (x) for x in unknown if x)
+    cmd     = info.csim_exe + ' ' + info.csim_argv + ' ' + cmd_args
+
+    print (cmd)
+    sys.exit (0)
 # ------------------------------------------------------------------------------

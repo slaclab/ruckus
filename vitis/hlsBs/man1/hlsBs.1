@@ -28,8 +28,9 @@ chronological use.  The \fBhlsWs\fR and \fBhlsCfg\fR fall into the use
 almost exclusively once the workspace, configuration files and
 components are created.
 
-All commands have a \fI-h\fR | \fI--help\fR option. Detailed help on all
-command can be found by either, \fIe.g.\fR
+All commands have a \fB-h\fR | \fB--help\fR option. Options for commands
+with limited options are given here. For commands with extensive options
+use the detailed help for all commands, \fIe.g.\fR
   - $ hlsCfg [-h | --help]
   - $ man hlsCfg
 
@@ -44,6 +45,15 @@ to make all the commands available, then an \fBhlsVersion\fR to set the Vitis
 version.
 
    $ hlsVersion 2024.2
+
+.TP
+.B hlsServer
+This starts/stops/status a Vitis server using the selected Vitis version.
+Since most Vitis commands start and stop the server on each invocation, this
+can save this server startup time, which is appreciable,  See the full
+\fIhlsServer --help\fR for the advantages and caveats.
+
+   $ hlsServer --start | --stop | --status | --no-warmup
 
 .TP
 .B hlsWs
@@ -111,11 +121,19 @@ the form \fBHLSBS_\fR<what>, they can also be seen by
 
    $ printenv | grep \fBHLSBS_\fR
 
+.TP
+.B hlsBsInfo
+This gives information about the version of \fBhlsBs\fR being used. Note
+that this command is specifically about \fBhlsBs\fR, hence the \fIhlsBs\fR
+command designation.
+
+  $ hlsBsInfo -p | --print | -v | --version
+
 
 .SH Generalities
-All commands, except \fBhlsWs\fR and \fBhlsGui\fR, take the component name(s)
-as their positional parameters or the \fI--components=\fR optional parameter.
-The component name(s) may be
+Many command take the component name(s) as their positional parameters or
+the \fB--components=\fR<component_names> optional parameter. The component
+name(s) may be
     a) A single explicit component name
     b) A single wildcarded component name
     c) A list of any combination of explicit and wildcarded component names.
@@ -134,7 +152,7 @@ working directory is the workspace,  this can result in mysterious behavior.
 It is recommended to
     a) Single quote any wildcarded component names on the command line
        to prevent the shell from trying to satisfy the wildcard
-    b) Use the alternative --components=<COMPONENTS>
+    b) Use the alternative \fB--components\fR=<COMPONENTS>
 
 Because it is very explicit, b) is the preferred method.  It also
 avoids the danger inherent in the shell's handling of command line
@@ -144,7 +162,7 @@ expecting additional parameters. For example
 
 Here --clean can accept a list of target categories (existing,
 missing, cruft) but will 'eat' the '*' positional parameter.  The
-safer option is to use --components='*'.  As a bonus by using the '=',
+safer option is to use \fB--components\fR='*'.  As a bonus by using the '=',
 the single quotes are unnecessary.
 
 .SH PRODUCTS and WORKSPACE Only Specification
@@ -173,18 +191,18 @@ following ways
       By default the project file is the value of environment variable
       \fBHLSBS_PROJECT\fR.
 
-      The default can be neutered by \fB\-\-no-project\fR, or modified by
-      \fB\-\-project=<file-spec>\fR, which is handy for one-off ad hoc
+      The default can be neutered by \fB--no-project\fR, or qmodified by
+      \fB--project=<file-spec>\fR, which is handy for one-off ad hoc
       experimentation.
 
    2. In a Parmeter File.
-      This is a file containing the \fB\-\-workspace\fR=<\fIWORKSPACE>\fR or
+      This is a file containing the \fB--workspace\fR=<\fIWORKSPACE>\fR or
       --products_root=<\fIPRODUCTS>\fR each on a single line.  This file is
       invoked by specifying it on the command line as
       \fB@FILE\fR. Note any command line option can be placed in this
       file; it is not limited to just the workspace/products root.
 
-   3. Directly on the command line as \fB\-\-workspace\fI=<\fIWORKSPACE>\fR
+   3. Directly on the command line as \fB--workspace\fI=<\fIWORKSPACE>\fR
       and \fB--product\fR=\fI<product-dir>\fR.
 
    4. By the environment variable \fBHLSBS_WORKSPACE\fR and

@@ -7,93 +7,99 @@
 # copied, modified, propagated, or distributed except according to the terms
 # contained in the LICENSE.txt file.
 # ----------------------------------------------------------------------------
+"""
+Extract the Vitis HLS python run-time environment/context so the hls*
+scripts can run uniformly across all VITIS versions >= 2023.2.
 
-# ------------------------------------------------------------------------------
-'''
-    Extracts the Vitis HLS python run-time environment/context in an attempt
-    to make the scripts execute uniformly across all VITIS versions >= 2023.2
+Usage:
+    eval `python3 .../hlsPythonContext.py get`
 
-    Args:
-      action:  'get'
+Mode 'get' (called from the user's shell):
+    Re-launches this script via `vitis -s` so the next invocation runs
+    inside the Vitis-embedded Python interpreter, then prints the
+    extracted env to stdout as bash `export` statements.
 
-    Action
-      Launches vitis -s this script with a 'set' as a command line parameter.
-      This same script is then run within the VITIS HLS runtime environment where
-      it extracts the VITIS HLS runtime context.
+Mode 'extract' (called by `vitis -s` from the 'get' step):
+    Reads sys.executable and sys.path from inside Vitis Python and
+    emits:
+        hlsPython       interpreter path (used for all hls* commands)
+        HLSBS_PYPATHS   colon-separated list of Vitis-side sys.path entries,
+                        with the vitispy/ dir rewritten to its parent so
+                        `import vitispy.*` works when the user's Python
+                        picks up those paths
+        HLSBS_LD_LIBRARY_PATH  original LD_LIBRARY_PATH, if any
+"""
 
-      It returns a string of 2 bash shell semi-colon separated commands that
-      set 2 environment variables
-         hlsPython            : Used as python interpreter for the selected
-                                VITIS version
-         HLSBS_IMPORT_PYPATHS: Used internally by the python scripts
-                               to set the PYTHONPATH and LD_LIBRARY_PATH
-
-     This string can then be used to set these environment variables in the
-     calling bash shell:
-         eval `python $RUCKUS_ROOT/<install_dir>/hlsPythonContext get
-'''
-# ------------------------------------------------------------------------------
-
-
-import sys
 import os
 import subprocess
+import sys
+# ----------------------------------------------------------------------------
 
 
-# ------------------------------------------------------------------------------
-# Dispatch to 'get' processing
-# ----------------------------
-if sys.argv[1] == 'get':
+# ----------------------------------------------------------------------------
+def _extract() -> None:
+    """Run inside Vitis's Python; print bash `export` lines on stdout."""
 
-    # ----------------------------------------------------------------------------
-    # Relaunch this script, only this time running within the VITIS PYTHON context
-    # ----------------------------------------------------------------------------
-    script = os.path.realpath(__file__)
-    result = subprocess.run(['vitis',
-                             '-s',
-                             __file__,
-                             'extract'], capture_output=True, text=True)
+    vitis_root_vitispy = os.path.realpath(os.path.dirname(__file__))
+    vitis_root         = os.path.dirname(vitis_root_vitispy)
 
-    # -------------------------------------------------------------------
-    # Filter out the VITIS PYTHON banner by locating the 'export' command
-    # and return the export commands to the calling bash shell
-    # -----------------------------------------------------------------
-    out = result.stdout.find('export')
-    print(result.stdout[out:])
-# ------------------------------------------------------------------------------
+    #print (f"file       = {__file__}")
+    #print (f"vitis_root = {vitis_root}")
+    #print (f"sys.path   = {sys.path}")
+
+    pypaths = sys.path
+    for p in pypaths:
+        if p == vitis_root_vitispy :
+            pypaths.insert (0, vitis_root)
+            break
+
+    ld = os.environ.get("LD_LIBRARY_PATH", "")
+
+    exports = [
+        f"export hlsPython={sys.executable}",
+        f"export HLSBS_LD_LIBRARY_PATH='{ld}'",
+        f"export HLSBS_PYPATHS='{os.pathsep.join(pypaths)}'",
+    ]
+    print("; ".join(exports))
+
+    return
+# ----------------------------------------------------------------------------
 
 
-# ------------------------------------------------------------------------------
-# Extract the VITIS PYTHON runtime environment
-# --------------------------------------------
-elif sys.argv[1] == 'extract':
+# ----------------------------------------------------------------------------
+def _get() -> None:
+    """Called from the user's shell; drives `vitis -s` and filters stdout."""
+    result = subprocess.run(
+        ["vitis", "-s", __file__, "extract"],
+        capture_output=True,
+        text=True,
+    )
+    out = result.stdout.find("export")
+    if out >= 0:
+        print(result.stdout[out:])
+# ----------------------------------------------------------------------------
 
-    pypaths = "\'"
-    vitis_root_vitispy = os.path.realpath(os.path.split(__file__)[0])
-    vitis_root = os.path.split(vitis_root_vitispy)[0]
 
-    for pypath in sys.path:
-        if pypath == vitis_root_vitispy:
-            pypaths += vitis_root + ':'
-        else:
-            pypaths += pypath + ':'
-    pypaths += "\'"
+# ----------------------------------------------------------------------------
+def main() :
+    argv = sys.argv # if argv is None else argv
+    if len(argv) < 2:
+        print("usage: hlsPythonContext.py {get|extract}", file=sys.stderr)
+        return 2
 
-    ld_library_path = os.getenv('LD_LIBRARY_PATH')
-    if ld_library_path is None:
-        ld_library_path = ''
+    mode = argv[1]
+    if mode == "get":
+        _get()
+    elif mode == "extract":
+        _extract()
     else:
-        ld_library_path = "\'" + ld_library_path + "\'"
-    paths = ("\"[ ['PYTHONPATH'," + pypaths + "]  ]\"")
+        print(f"hlsPythonContext.py: unknown mode {mode!r}", file=sys.stderr)
+        return 2
+    return 0
+# ----------------------------------------------------------------------------
 
-    import_pypaths = os.path.realpath(os.path.join(
-        vitis_root_vitispy, 'import_pypaths.py'))
-
-    # Format the exported python interpreter and python paths
-    output = ("export hlsPython=" + sys.executable + '; '
-              + "export HLSBS_LD_LIBRARY_PATH=" + ld_library_path + '; '
-              + "export HLSBS_IMPORT_PYPATHS=" + import_pypaths + '; '
-              + "export HLSBS_PYPATHS=" + paths)
-
-    print(output)
-# -------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
+if __name__ == "__main__":
+    status = main ()
+    sys.exit(status)
+# ----------------------------------------------------------------------------
